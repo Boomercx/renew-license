@@ -397,6 +397,58 @@ body.erc-dark-body{background:#0a1222}
 .erc .ai li b{min-width:150px}
 .erc .src-note{font-size:11.5px;color:var(--mu);margin-top:8px}
 @media (max-width:700px){.erc .ac{grid-template-columns:auto minmax(0,1fr)}.erc .ac>.bd,.erc .ac>.toolbar{grid-column:2}.erc .ai li{flex-direction:column}.erc .ai li b{min-width:0}}
+/* ===================== v10 · ลดความลายตา + หน้าใบอนุญาตแยกโครงการ ===================== */
+/* ป้ายประเภทใบอนุญาต: จุดสี + ตัวอักษร (ใช้ทุกหน้า) */
+.erc .tdot{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--tx);white-space:nowrap}
+.erc .tdot::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c)}
+.erc .tag-o{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border:1px solid var(--ln);border-radius:999px;font-size:11.5px;font-weight:600;color:var(--mu);background:transparent;white-space:nowrap}
+.erc .muted{font-size:12.5px;color:var(--mu);line-height:1.4}
+.erc .muted.er{color:var(--ertx)}
+/* การ์ดรายการใบอนุญาต */
+.erc #licCard{scroll-margin-top:76px}
+.erc .lc-head{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-bottom:14px}
+.erc .seg2{display:inline-flex;padding:3px;border-radius:12px;background:rgba(148,163,184,.14);gap:2px}
+.erc .seg2 button{border:0;background:transparent;border-radius:9px;padding:6px 12px;font-size:12.5px;font-weight:700;color:var(--mu);cursor:pointer;white-space:nowrap}
+.erc .seg2 button[aria-pressed="true"]{background:var(--cs);color:var(--tx);box-shadow:0 1px 4px rgba(10,31,68,.12)}
+.erc .seg2 button b{font-variant-numeric:tabular-nums;margin-left:4px;color:var(--mu);font-weight:600}
+.erc .seg2 button[aria-pressed="true"] b{color:var(--or2)}
+.erc .tsel{width:auto;min-width:170px;padding:7px 12px;border-radius:12px;font-size:13px}
+.erc .pgrp{border:1px solid var(--ln);border-radius:14px;background:var(--cs);margin-bottom:12px;overflow:hidden}
+.erc .pgrp-h{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:12px 16px}
+.erc .pgrp-h b{font-size:14.5px}
+.erc .pgrp-h .muted{display:block}
+.erc .pgrp-h .lnk{border:0;background:transparent;color:var(--intx);font-weight:700;font-size:12.5px;cursor:pointer;padding:4px 6px;border-radius:8px}
+.erc .pgrp-h .lnk:hover{text-decoration:underline}
+.erc .lt{width:100%;border-collapse:collapse;font-size:13.5px;table-layout:fixed}
+.erc .lt .c-lic{width:190px}.erc .lt .c-pl{overflow-wrap:anywhere}
+@media (min-width:761px){.erc .lt .c-act{width:190px}}
+.erc .lt th{background:transparent;border-top:1px solid var(--ln);font-size:11.5px;letter-spacing:.2px;color:var(--mu);font-weight:700;padding:8px 12px}
+.erc .lt td{padding:10px 12px;border-top:1px solid var(--ln)}
+.erc .lt .r{text-align:right}
+.erc .lt .c-cb{width:44px;text-align:center}
+.erc .lt .c-act{width:170px;text-align:right}
+.erc .lt .c-mw{width:96px}
+.erc .lt .c-exp{width:150px}
+.erc .lt .no{display:block;font-size:12px;color:var(--mu);font-variant-numeric:tabular-nums}
+.erc .lt .pl{font-weight:600}
+.erc .lt tr.sel td{background:rgba(245,130,32,.06)}
+.erc .lt tr.off .pl{color:var(--mu);font-weight:500}
+.erc .lt .cb-in{width:18px;height:18px;accent-color:var(--or);cursor:pointer;vertical-align:middle}
+.erc .dl{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mu)}
+.erc .dl i{width:7px;height:7px;border-radius:50%;background:var(--c)}
+.erc .dl b{color:var(--tx);font-variant-numeric:tabular-nums}
+.erc .lc-legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:4px;font-size:12px;color:var(--mu)}
+.erc .lc-legend span{display:inline-flex;gap:6px;align-items:center}.erc .lc-legend i{width:7px;height:7px;border-radius:50%}
+@media (max-width:760px){
+  .erc .lt thead{display:none}
+  .erc .lt tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;padding:10px 12px;border-top:1px solid var(--ln)}
+  .erc .lt td{border:0;padding:0}
+  .erc .lt .c-cb{grid-row:1/span 3;width:auto;align-self:start;padding-top:2px}
+  .erc .lt .c-lic{grid-column:2}.erc .lt .c-pl{grid-column:2}
+  .erc .lt .c-mw,.erc .lt .c-exp{grid-column:2;width:auto;text-align:left}
+  .erc .lt .c-act{grid-column:3;grid-row:1/span 3;width:auto;align-self:center}
+  .erc .lt .c-mw::before{content:"ขนาด ";color:var(--mu);font-size:12px}
+}
 </style>
 </head>
 <body>
@@ -623,7 +675,8 @@ const STATUS = {
   normal:   { t: "ส่งต่อช่องทางปกติ",  b: "bd-nv" }
 };
 const stBadge = (s) => `<span class="bd bd-dot ${STATUS[s].b}">${STATUS[s].t}</span>`;
-function typeBadge(t) { const x = LT(t); return `<span class="bd" style="background:${x.color}1f;color:${x.color}">${x.label}</span>`; }
+function typeBadge(t) { const x = LT(t); return `<span class="tdot" style="--c:${x.color}">${x.label}</span>`; }
+const reduceMotion = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
 const IC = {
   home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
@@ -799,16 +852,24 @@ function seedCases() {
    6) SESSION
    ===================================================================== */
 function resetUi() { S.draft = null; S.activeCaseId = null; S.mOpen = false; S.sel = []; S.hf = "all"; S.tf = "all"; S.bellOpen = false; S.readN = {}; S.focusLic = null; }
+/* v10: หลังล็อกอินเลื่อนให้หัวกล่อง “ใบอนุญาตแยกตามโครงการ” ชิดใต้แถบบน (ทำครั้งเดียวต่อการล็อกอิน) */
+function scrollToLicCard() {
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const el = $("#licCard"); if (!el || S.view !== "home") return;
+    el.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "start" });
+  }));
+}
 function loginOperator(taxId) {
   const co = DBD[taxId];
   S.session = { kind: "operator", role: "operator", taxId, company: co, user: { name: co.name, title: "ผู้ประกอบการ · เข้าสู่ระบบผ่าน DBD" } };
   resetUi(); S.view = "home";
-  render(); toast("เข้าสู่ระบบสำเร็จ · โหลดข้อมูลใบอนุญาตจากฐานข้อมูล สำนักงาน กกพ. แล้ว", "ok");
+  render(); window.scrollTo(0, 0); scrollToLicCard();
+  toast("เข้าสู่ระบบสำเร็จ · โหลดข้อมูลใบอนุญาตจากฐานข้อมูล สำนักงาน กกพ. แล้ว", "ok");
 }
 function loginStaff(acc) {
   S.session = { kind: "staff", role: acc.role, user: { user: acc.user, name: acc.name, title: acc.title } };
   resetUi(); S.view = "queue"; S.filter = "mine";
-  render(); toast(`ยินดีต้อนรับ ${acc.name}`, "ok");
+  render(); window.scrollTo(0, 0); toast(`ยินดีต้อนรับ ${acc.name}`, "ok");
 }
 function logout() {
   S.session = null; resetUi();
@@ -1008,48 +1069,82 @@ function vShell(inner) {
 /* =====================================================================
    9) OPERATOR — HOME (กรอง + เลือกหลายใบในโครงการเดียวกัน)
    ===================================================================== */
+/* ปุ่มสีส้มใช้เฉพาะสิ่งที่กดได้จริง · เหตุผลที่ยื่นไม่ได้เป็นข้อความสีเทา */
 function licAction(l) {
   const open = openCaseOf(l.id);
   if (open) return `<button class="btn btn-gh btn-sm" data-a="openCase" data-id="${open.id}">${ic("eye", 15)}ดูคำขอ</button>`;
   const d = daysLeft(l);
-  if (l.purpose !== "IPS") return `<span class="bd bd-gy">ช่องทางปกติ (ไม่ใช่ IPS)</span>`;
-  if (!SOLAR[l.solar]) return `<span class="bd bd-gy">ช่องทางปกติ (ไม่ใช่โซลาร์)</span>`;
-  if (!dirOk(l.taxId)) return `<span class="bd bd-er">ไม่มีกรรมการสัญชาติไทย</span>`;
+  if (l.purpose !== "IPS") return `<span class="muted">ช่องทางปกติ · ไม่ใช่ IPS</span>`;
+  if (!SOLAR[l.solar]) return `<span class="muted">ช่องทางปกติ · ไม่ใช่โซลาร์</span>`;
+  if (!dirOk(l.taxId)) return `<span class="muted er">ไม่มีกรรมการสัญชาติไทย</span>`;
   if (l.feesClear === false && !l.feeProof) return `<button class="btn btn-dg btn-sm" data-a="feeProof" data-id="${l.id}">ค้างค่าธรรมเนียม · แนบใบเสร็จ</button>`;
-  if (d < 0) return `<span class="bd bd-er">สิ้นอายุ · ติดต่อสำนักงาน</span>`;
-  if (d > CONFIG.maxAdvanceDays) return `<span class="bd bd-gy">เปิดยื่น ${fmtD(addDays(new Date(l.expiry), -CONFIG.maxAdvanceDays))}</span>`;
-  return `<button class="btn btn-pri btn-sm" data-a="startOne" data-id="${l.id}">ยื่นใบนี้</button>`;
+  if (d < 0) return `<span class="muted er">สิ้นอายุแล้ว · ติดต่อสำนักงาน</span>`;
+  if (d > CONFIG.maxAdvanceDays) return `<span class="muted">เปิดยื่น ${fmtD(addDays(new Date(l.expiry), -CONFIG.maxAdvanceDays))}</span>`;
+  return `<button class="btn btn-gh btn-sm" data-a="startOne" data-id="${l.id}">ยื่นใบนี้ →</button>`;
 }
-function vHome() {
-  const co = S.session.company, lics = S.licenses.filter(l => l.taxId === S.session.taxId);
+function homeLics() { return S.licenses.filter(l => l.taxId === S.session.taxId); }
+function licRowHtml(l) {
+  const d = daysLeft(l), u = urgency(d), ok = isAuto(l), on = S.sel.includes(l.id);
+  const extra = [l.purpose !== "IPS" ? `<span class="tag-o">${esc(l.purpose)}</span>` : "", !SOLAR[l.solar] ? `<span class="tag-o">${esc(l.fuel)}</span>` : ""].join(" ");
+  return `<tr id="row-${l.id}" class="${on ? "sel" : ""} ${ok ? "" : "off"} ${S.focusLic === l.id ? "focus" : ""}">
+    <td class="c-cb">${ok ? `<input type="checkbox" class="cb-in" data-a="sel" data-id="${l.id}" ${on ? "checked" : ""} aria-label="เลือก ${esc(LT(l.type).label)} ${esc(l.no)}">` : `<span class="sr">ยื่นอัตโนมัติไม่ได้</span>`}</td>
+    <td class="c-lic">${typeBadge(l.type)}<span class="no">${esc(l.no)}</span></td>
+    <td class="c-pl"><span class="pl">${esc(l.plant)}</span>${extra.trim() ? `<div style="margin-top:3px">${extra}</div>` : ""}</td>
+    <td class="c-mw r num">${l.mw.toFixed(2)}</td>
+    <td class="c-exp">${fmtD(l.expiry)}<br><span class="dl" style="--c:${u.c}"><i></i><b>${d < 0 ? "เกิน " + (-d) : d} วัน</b>${d <= 30 ? " · " + u.t : ""}</span></td>
+    <td class="c-act">${licAction(l)}</td></tr>`;
+}
+function homeCardHtml() {
+  const lics = homeLics();
   S.sel = S.sel.filter(id => { const l = lics.find(x => x.id === id); return l && isAuto(l); });
-  const mine = S.cases.filter(c => c.taxId === S.session.taxId);
   const autoN = lics.filter(isAuto).length;
-  const inProg = mine.filter(c => c.status !== "issued").length;
-  const need = mine.filter(c => c.status === "returned" || c.status === "pay").length;
   const rows = lics.filter(l => (S.hf === "all" || isAuto(l)) && (S.tf === "all" || l.type === S.tf));
   const groups = {};
   rows.forEach(l => { (groups[l.project] = groups[l.project] || []).push(l); });
   const gKeys = Object.keys(groups).sort((a, b) => Math.min(...groups[a].map(l => +l.expiry)) - Math.min(...groups[b].map(l => +l.expiry)));
   const selProj = S.sel.length ? S.licenses.find(l => l.id === S.sel[0]).project : null;
   const body = gKeys.map(pid => {
-    const p = PROJECTS[pid], ls = groups[pid].sort(byType), elig = lics.filter(l => l.project === pid && isAuto(l));
-    return `<tr class="grp"><td class="cb"></td><td colspan="7"><div class="gt"><div><b>${esc(p.name)}</b> ${p.solar ? `<span class="bd bd-wn">${solarShort(p.solar)}</span>` : ""}<span class="sub">${esc(p.location)} · ${lics.filter(l => l.project === pid).length} ใบอนุญาต</span></div>
-      ${elig.length > 1 ? `<button class="btn btn-gh btn-sm" data-a="selProj" data-p="${pid}">เลือกทุกใบที่ยื่นได้ (${elig.length})</button>` : ""}</div></td></tr>` +
-      ls.map(l => {
-        const d = daysLeft(l), u = urgency(d), ok = isAuto(l), on = S.sel.includes(l.id);
-        return `<tr id="row-${l.id}" class="${on ? "sel" : ""} ${S.focusLic === l.id ? "focus" : ""}">
-          <td class="cb"><input type="checkbox" data-a="sel" data-id="${l.id}" ${on ? "checked" : ""} ${ok ? "" : "disabled"} aria-label="เลือก ${esc(LT(l.type).label)} ${esc(l.no)}" title="${ok ? "เลือกเพื่อยื่นรวม" : esc(firstFail(l))}"></td>
-          <td>${typeBadge(l.type)}<span class="sub num">${esc(l.no)}</span></td>
-          <td><b>${esc(l.plant)}</b><span class="sub">${esc(l.location)}</span></td>
-          <td>${l.purpose === "IPS" ? '<span class="bd bd-ok">IPS</span>' : `<span class="bd bd-gy">${esc(l.purpose)}</span>`}</td>
-          <td>${SOLAR[l.solar] ? `<span class="bd bd-wn">${solarShort(l.solar)}</span>` : `<span class="bd bd-gy">${esc(l.fuel)}</span>`}</td>
-          <td class="num">${l.mw.toFixed(2)}</td>
-          <td>${fmtD(l.expiry)}<span class="sub"><span class="days" style="--c:${u.c}"><i></i>${d < 0 ? "เกิน " + (-d) : d} วัน</span> · ${u.t}</span></td>
-          <td>${licAction(l)}</td></tr>`;
-      }).join("");
+    const p = PROJECTS[pid], ls = groups[pid].sort(byType), all = lics.filter(l => l.project === pid), elig = all.filter(isAuto);
+    const meta = [p.solar ? solarShort(p.solar) : "", p.location, `${all.length} ใบอนุญาต`].filter(Boolean).join(" · ");
+    return `<div class="pgrp" role="group" aria-label="${esc(p.name)}">
+      <div class="pgrp-h"><div><b>${esc(p.name)}</b><span class="muted">${esc(meta)}</span></div>
+        ${elig.length > 1 ? `<button class="lnk" type="button" data-a="selProj" data-p="${pid}">เลือกทุกใบที่ยื่นได้ (${elig.length})</button>` : ""}</div>
+      <table class="lt"><thead><tr><th class="c-cb"><span class="sr">เลือก</span></th><th class="c-lic">ใบอนุญาต</th><th class="c-pl">สถานประกอบกิจการ</th><th class="c-mw r">ขนาด (MW)</th><th class="c-exp">สิ้นอายุ</th><th class="c-act"><span class="sr">ดำเนินการ</span></th></tr></thead>
+      <tbody>${ls.map(licRowHtml).join("")}</tbody></table></div>`;
   }).join("");
   const selL = S.sel.map(id => S.licenses.find(l => l.id === id)).sort(byType);
+  const tOpts = [["all", "ทุกประเภทใบอนุญาต"], ...Object.entries(CONFIG.licenseTypes).map(([k, v]) => [k, v.label])];
+  return `<div class="lc-head"><div><h2 class="ct">ใบอนุญาตแยกตามโครงการ</h2><div class="cs">ติ๊กเลือกหลายใบในโครงการเดียวกันแล้วยื่นครั้งเดียว · เอกสารที่ซ้ำกันแนบครั้งเดียว</div></div>
+      <div class="toolbar">
+        <div class="seg2" role="group" aria-label="กรองตามสิทธิ์">
+          <button type="button" data-a="hf" data-v="all" aria-pressed="${S.hf === "all"}">ทั้งหมด<b>${lics.length}</b></button>
+          <button type="button" data-a="hf" data-v="auto" aria-pressed="${S.hf === "auto"}">ยื่นอัตโนมัติได้<b>${autoN}</b></button>
+        </div>
+        <label class="sr" for="tfSel">กรองประเภทใบอนุญาต</label>
+        <select class="fld tsel" id="tfSel">${tOpts.map(([k, t]) => `<option value="${k}" ${S.tf === k ? "selected" : ""}>${t}</option>`).join("")}</select>
+      </div></div>
+    ${body || `<div class="empty">${S.hf === "auto" ? "ยังไม่มีใบอนุญาตที่ยื่นอัตโนมัติได้ในขณะนี้" : "ไม่มีใบอนุญาตตามตัวกรอง"}</div>`}
+    <div class="lc-legend" aria-label="คำอธิบายสี"><span><i style="background:#e5484d"></i>≤ 7 วัน</span><span><i style="background:#f58220"></i>≤ 30 วัน</span><span><i style="background:#d97706"></i>≤ ${CONFIG.maxAdvanceDays} วัน</span><span><i style="background:#94a3b8"></i>ยังไม่เปิดยื่น</span><span><i style="background:#64748b"></i>สิ้นอายุแล้ว</span></div>
+    ${S.sel.length ? `<div class="selbar" role="region" aria-label="ใบอนุญาตที่เลือก"><div><b>เลือก ${S.sel.length} ใบอนุญาต</b> · ${esc(PROJECTS[selProj].name)}<small>${selL.map(l => LT(l.type).label).join(" · ")} · ค่าธรรมเนียมรวม ${money(feeTotal(selL))} บาท</small></div>
+      <div class="toolbar"><button class="btn btn-gh btn-sm" data-a="selClear">ล้างที่เลือก</button><button class="btn btn-pri" data-a="renewSel">ยื่นต่ออายุรวม ${S.sel.length} ใบ</button></div></div>` : ""}`;
+}
+/* อัปเดตเฉพาะกล่องรายการ (ไม่วาดทั้งหน้า) และคืนโฟกัสให้ปุ่มเดิม */
+function patchHome() {
+  const card = $("#licCard");
+  if (!card || S.view !== "home" || !S.session || S.session.kind !== "operator") return render();
+  const a = document.activeElement, key = a && a.dataset ? [a.dataset.a, a.dataset.id || "", a.dataset.v || "", a.dataset.p || "", a.id || ""] : null;
+  card.innerHTML = homeCardHtml();
+  if (key) {
+    const sel = key[4] ? "#" + key[4] : `[data-a="${key[0]}"]${key[1] ? `[data-id="${key[1]}"]` : ""}${key[2] ? `[data-v="${key[2]}"]` : ""}${key[3] ? `[data-p="${key[3]}"]` : ""}`;
+    const n = key[0] || key[4] ? card.querySelector(sel) : null; if (n) n.focus({ preventScroll: true });
+  }
+}
+function vHome() {
+  const co = S.session.company, lics = homeLics();
+  const mine = S.cases.filter(c => c.taxId === S.session.taxId);
+  const autoN = lics.filter(isAuto).length;
+  const inProg = mine.filter(c => c.status !== "issued").length;
+  const need = mine.filter(c => c.status === "returned" || c.status === "pay").length;
   return `
   <section class="hero">
     <div class="kick">ยืนยันตัวตนผ่านกรมพัฒนาธุรกิจการค้า · ${esc(co.status)}</div>
@@ -1063,30 +1158,14 @@ function vHome() {
     <div class="kpi" style="--c:var(--cy)"><div class="k">คำขอระหว่างดำเนินการ</div><div class="v">${inProg}<small>เรื่อง</small></div><div class="s">ติดตามได้ที่เมนูติดตามคำขอ</div></div>
     <div class="kpi" style="--c:var(--or)"><div class="k">รอท่านดำเนินการ</div><div class="v">${need}<small>เรื่อง</small></div><div class="s">แก้ไขเอกสาร / ชำระค่าธรรมเนียม</div></div>
   </div>
-  <section class="card">
-    <div class="ch"><div><h2 class="ct">ใบอนุญาตแยกตามโครงการ</h2><div class="cs">ติ๊กเลือกหลายใบในโครงการเดียวกันแล้วยื่นครั้งเดียว · เอกสารที่ซ้ำกันแนบครั้งเดียว</div></div>
-      <div class="pillgrp">
-        <div class="pills" role="group" aria-label="กรองตามสิทธิ์">
-          <button class="pill" data-a="hf" data-v="all" aria-pressed="${S.hf === "all"}">ทั้งหมด (${lics.length})</button>
-          <button class="pill" data-a="hf" data-v="auto" aria-pressed="${S.hf === "auto"}">ยื่นอัตโนมัติได้ (${autoN})</button>
-        </div><span class="sepv" aria-hidden="true"></span>
-        <div class="pills" role="group" aria-label="กรองประเภทใบอนุญาต">${[["all", "ทุกประเภท"], ...Object.entries(CONFIG.licenseTypes).map(([k, v]) => [k, v.label])].map(([k, t]) => `<button class="pill" data-a="tf" data-v="${k}" aria-pressed="${S.tf === k}">${t}</button>`).join("")}</div>
-      </div></div>
-    <div class="tw"><table>
-      <thead><tr><th class="cb"><span class="sr">เลือก</span></th><th>ใบอนุญาต</th><th>สถานประกอบกิจการ</th><th>วัตถุประสงค์</th><th>แหล่งพลังงาน</th><th class="num">ขนาด (MW)</th><th>สิ้นอายุ</th><th>ดำเนินการ</th></tr></thead>
-      <tbody>${body || `<tr><td colspan="8" class="empty">${S.hf === "auto" ? "ยังไม่มีใบอนุญาตที่ยื่นอัตโนมัติได้ในขณะนี้" : "ไม่มีใบอนุญาตตามตัวกรอง"}</td></tr>`}</tbody></table></div>
-    <div class="legend"><span><i style="background:#e5484d"></i>≤ 7 วัน</span><span><i style="background:#f58220"></i>≤ 30 วัน</span><span><i style="background:#d97706"></i>≤ ${CONFIG.maxAdvanceDays} วัน</span><span><i style="background:#94a3b8"></i>ยังไม่เปิดยื่น</span><span><i style="background:#64748b"></i>สิ้นอายุแล้ว</span></div>
-    ${S.sel.length ? `<div class="selbar" role="region" aria-label="ใบอนุญาตที่เลือก"><div><b>เลือก ${S.sel.length} ใบอนุญาต</b> · ${esc(PROJECTS[selProj].name)}<small>${selL.map(l => LT(l.type).label).join(" · ")} · ค่าธรรมเนียมรวม ${money(feeTotal(selL))} บาท</small></div>
-      <div class="toolbar"><button class="btn btn-gh btn-sm" data-a="selClear">ล้างที่เลือก</button><button class="btn btn-pri" data-a="renewSel">ยื่นต่ออายุรวม ${S.sel.length} ใบ</button></div></div>` : ""}
-  </section>`;
+  <section class="card" id="licCard" aria-label="ใบอนุญาตแยกตามโครงการ">${homeCardHtml()}</section>`;
 }
-
 function vRenewPick() {
   const lics = S.licenses.filter(l => l.taxId === S.session.taxId && isAuto(l)), groups = {};
   lics.forEach(l => (groups[l.project] = groups[l.project] || []).push(l));
   const keys = Object.keys(groups);
   return `<section class="card"><div class="ch"><div><h2 class="ct">เลือกโครงการที่ต้องการต่ออายุ</h2><div class="cs">แสดงเฉพาะใบอนุญาตที่ผ่านเกณฑ์ช่องทางอัตโนมัติครบทุกข้อ · ยื่นรวมได้เฉพาะใบในโครงการเดียวกัน</div></div></div>
-    ${keys.length ? keys.map(pid => { const p = PROJECTS[pid], ls = groups[pid].sort(byType); return `<div class="proj-card"><div class="ph2"><div><b>${esc(p.name)}</b> <span class="bd bd-wn">${solarShort(p.solar)}</span><span class="sub">${esc(p.location)}</span></div>
+    ${keys.length ? keys.map(pid => { const p = PROJECTS[pid], ls = groups[pid].sort(byType); return `<div class="proj-card"><div class="ph2"><div><b>${esc(p.name)}</b> <span class="tag-o">${solarShort(p.solar)}</span><span class="sub">${esc(p.location)}</span></div>
       ${ls.length > 1 ? `<button class="btn btn-pri btn-sm" data-a="startMany" data-ids="${ls.map(l => l.id).join(",")}">ยื่นรวม ${ls.length} ใบ</button>` : ""}</div>
       <ul>${ls.map(l => `<li>${typeBadge(l.type)}<span class="num">${esc(l.no)}</span><span class="sub" style="display:inline">สิ้นอายุ ${fmtD(l.expiry)} (อีก ${daysLeft(l)} วัน)</span><button class="btn btn-gh btn-sm" style="margin-left:auto" data-a="startOne" data-id="${l.id}">ยื่นเฉพาะใบนี้</button></li>`).join("")}</ul></div>`; }).join("")
       : `<div class="empty"><p>ยังไม่มีใบอนุญาตที่เข้าเกณฑ์ในขณะนี้ ดูสาเหตุได้ที่หน้า “ใบอนุญาตของฉัน”</p><button class="btn btn-gh" data-a="nav" data-v="home">ไปที่ใบอนุญาตของฉัน</button></div>`}</section>`;
@@ -1684,7 +1763,7 @@ function toggleSel(id) {
   if (S.sel.includes(id)) S.sel = S.sel.filter(x => x !== id);
   else if (S.sel.length && S.licenses.find(x => x.id === S.sel[0]).project !== l.project) { S.sel = [id]; toast("ยื่นรวมได้เฉพาะใบอนุญาตในโครงการเดียวกัน — เปลี่ยนการเลือกเป็นโครงการนี้", "wn"); }
   else S.sel.push(id);
-  render();
+  patchHome();
 }
 function openCase(id) { S.activeCaseId = id; go("case"); }
 function go(v) {
@@ -1951,11 +2030,11 @@ ercEl.addEventListener("click", (e) => {
       else { const l = S.licenses.find(x => x.id === id); setBell(false); render(); toast(`${(DBD[l.taxId] || {}).name || ""}: ยังไม่ได้ยื่นคำขอต่ออายุ`, "wn"); }
       break; }
     case "filter": S.filter = el.dataset.v; render(); break;
-    case "hf": S.hf = el.dataset.v; render(); break;
-    case "tf": S.tf = el.dataset.v; render(); break;
+    case "hf": S.hf = el.dataset.v; patchHome(); break;
+    case "tf": S.tf = el.dataset.v; patchHome(); break;
     case "sel": toggleSel(id); break;
-    case "selProj": { const ids = S.licenses.filter(l => l.taxId === S.session.taxId && l.project === el.dataset.p && isAuto(l)).map(l => l.id); S.sel = ids; render(); break; }
-    case "selClear": S.sel = []; render(); break;
+    case "selProj": { const ids = S.licenses.filter(l => l.taxId === S.session.taxId && l.project === el.dataset.p && isAuto(l)).map(l => l.id); S.sel = ids; patchHome(); break; }
+    case "selClear": S.sel = []; patchHome(); break;
     case "renewSel": startRenew(S.sel.slice()); break;
     case "startOne": startRenew([id]); break;
     case "startMany": startRenew(el.dataset.ids.split(",")); break;
@@ -2041,6 +2120,7 @@ ercEl.addEventListener("change", (e) => {
     return;
   }
   if (t.dataset.f === "draft.changeType") { S.draft.changeType = t.value; render(); return; }
+  if (t.id === "tfSel") { S.tf = t.value; patchHome(); return; }
   if (t.id === "landMode" && S.draft) { S.draft.land.mode = t.value; S.draft.land.status = "idle"; render(); return; }
   if (t.type === "checkbox" && t.dataset.f) { setPath(t.dataset.f, t.checked); if (t.dataset.f === "draft.certify") syncSubmit(); }
 });
