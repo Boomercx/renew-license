@@ -384,6 +384,19 @@ body.erc-dark-body{background:#0a1222}
 .erc .cmp td:first-child{font-weight:700;color:var(--mu);white-space:nowrap}
 .erc .subhint{font-size:12.5px;color:var(--mu);margin-right:auto}
 .erc .subhint.bad{color:var(--ertx);font-weight:700}.erc .subhint.good{color:var(--oktx);font-weight:700}
+/* ===================== v9 (Prototype Brief) ===================== */
+.erc .opts{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.erc .slipup{position:relative;overflow:hidden}
+.erc .slipup input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.erc .chips{display:flex;flex-wrap:wrap;gap:4px}
+.erc .ac{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px 16px;align-items:start;padding:14px 16px;border:1px solid var(--ln);border-radius:14px;background:var(--cs);margin-bottom:10px}
+.erc .ac .no{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--inbg);color:var(--intx)}
+.erc .ac ul{margin:6px 0 0;padding-left:18px;font-size:12.5px;color:var(--mu)}
+.erc .ai{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.erc .ai li{display:flex;gap:10px;align-items:flex-start;font-size:13px;padding:8px 12px;border-radius:10px;background:var(--cs);border:1px solid var(--ln)}
+.erc .ai li b{min-width:150px}
+.erc .src-note{font-size:11.5px;color:var(--mu);margin-top:8px}
+@media (max-width:700px){.erc .ac{grid-template-columns:auto minmax(0,1fr)}.erc .ac>.bd,.erc .ac>.toolbar{grid-column:2}.erc .ai li{flex-direction:column}.erc .ai li b{min-width:0}}
 </style>
 </head>
 <body>
@@ -401,7 +414,8 @@ const CONFIG = {
   appName: "ERC 1-Channel",
   appSub: "AUTO-RENEWAL · IPS SOLAR",
   maxAdvanceDays: 90,          // เปิดให้ยื่นล่วงหน้าได้ไม่เกินกี่วันก่อนสิ้นอายุ (ค่าตัวอย่าง)
-  slaBusinessDays: 3,          // เป้าหมาย SLA (วันทำการ)
+  slaBusinessDays: 14,         // เป้าหมายระยะเวลายื่น→ได้ใบอนุญาต (วันทำการ) ตาม Prototype Brief ส่วนที่ 2
+  notifyDays: [60, 30, 7],     // รอบแจ้งเตือนก่อนสิ้นอายุ ตาม Prototype Brief
   delegationRef: "คำสั่ง/ประกาศมอบอำนาจ ที่ ●●●/●●●●",
   licenseTypes: {
     GEN:  { label: "ผลิตไฟฟ้า",       code: "ผ", title: "ใบอนุญาตประกอบกิจการผลิตไฟฟ้า",       fee: 5000, validityYears: 5, color: "#f58220", order: 1 },
@@ -410,7 +424,8 @@ const CONFIG = {
   },
   accounts: [
     { user: "USER01", pass: "PASSWORD01", role: "officer",  name: "นางสาวพิมพ์ชนก ตรวจการ", title: "เจ้าหน้าที่ฝ่ายใบอนุญาต" },
-    { user: "USER02", pass: "PASSWORD02", role: "director", name: "นายวรวุฒิ อนุมัติกิจ",    title: "ผู้อำนวยการฝ่ายใบอนุญาต" }
+    { user: "USER02", pass: "PASSWORD02", role: "director", name: "นายวรวุฒิ อนุมัติกิจ",    title: "ผู้อำนวยการฝ่ายใบอนุญาต" },
+    { user: "USER03", pass: "PASSWORD03", role: "finance",  name: "นางสาวกนกวรรณ ยืนยันยอด", title: "เจ้าหน้าที่การเงิน" }
   ]
 };
 
@@ -422,11 +437,11 @@ const solarShort = (k) => SOLAR[k] ? SOLAR[k].split(" (")[0] : "";
 const PROJECTS = {
   P1: { name: "โครงการโซลาร์ฟาร์ม นิคมอุตสาหกรรมอมตะซิตี้", solar: "farm", location: "นิคมอุตสาหกรรมอมตะซิตี้ จ.ชลบุรี" },
   P2: { name: "โครงการโซลาร์รูฟท็อป โรงงานสระบุรี 1", solar: "rooftop", location: "อ.เฉลิมพระเกียรติ จ.สระบุรี", copOld: true },
-  P3: { name: "โครงการโซลาร์รูฟท็อป โรงงานน้ำตาลนครราชสีมา", solar: "rooftop", location: "อ.โชคชัย จ.นครราชสีมา" },
+  P3: { name: "โครงการโซลาร์รูฟท็อป โรงงานน้ำตาลนครราชสีมา", solar: "rooftop", location: "อ.โชคชัย จ.นครราชสีมา", exempt: { cop: "โครงการได้รับยกเว้นการส่งรายงาน Monitoring ตามประกาศ กกพ. (ตัวอย่าง)" } },
   P4: { name: "โครงการโซลาร์ลอยน้ำ ชัยภูมิ", solar: "floating", location: "อ.เทพสถิต จ.ชัยภูมิ" },
   P5: { name: "โครงการโรงไฟฟ้าก๊าซธรรมชาติ ระยอง โคเจน 2", solar: null, location: "นิคมอุตสาหกรรมมาบตาพุด จ.ระยอง" },
   P6: { name: "โครงการก๊าซชีวภาพ ฟาร์มสุกรราชบุรี", solar: null, location: "อ.โพธาราม จ.ราชบุรี" },
-  P7: { name: "โครงการขอนแก่น กรีน โซลาร์ฟาร์ม 3", solar: "farm", location: "อ.น้ำพอง จ.ขอนแก่น" },
+  P7: { name: "โครงการขอนแก่น กรีน โซลาร์ฟาร์ม 3", solar: "farm", location: "อ.น้ำพอง จ.ขอนแก่น", exempt: { fund: "โครงการได้รับยกเว้นการนำส่งเงินกองทุนตามประกาศ กกพ. (ตัวอย่าง)" } },
   P8: { name: "โครงการโซลาร์รูฟท็อป ซันไรส์ บางนา", solar: "rooftop", location: "อ.บางพลี จ.สมุทรปราการ" }
 };
 /* ---------- ข้อมูลจำลองจากกรมที่ดิน: รูปแปลงที่ดิน และทาง/ที่สาธารณประโยชน์ที่ซ้อนทับ Plant Layout ---------- */
@@ -530,7 +545,10 @@ function buildDocRows(lics, changeType, ov, flagIds, taxId, land) {
     groups.forEach(g => {
       const key = sp.per ? sp.id + ":" + g[0].licId : sp.id;
       const r = mkRow(key, sp.id, sp.name, !!sp.per, g.map(l => l.licId), sp.src || "", !!sp.src);
+      const exNote = g.every(l => PROJECTS[l.project] && PROJECTS[l.project].exempt && PROJECTS[l.project].exempt[sp.id]) ? PROJECTS[g[0].project].exempt[sp.id] : "";
+      if (exNote && !(ov[key] && (ov[key].state || ov[key].sim))) { r.state = "exempt"; r.src = exNote; rows.push(r); return; }
       applyOv(r, ov[key], sp.src ? sp.sys(g, taxId) : "", sp.flag || "เอกสารไม่ถูกต้อง", flagIds.has(sp.id) || !!(sp.autoFlag && sp.autoFlag(g)));
+      if (sp.id === "fee" && g[0].feeProof && r.state === "sys" && !r.mock) { const fp = g[0].feeProof; Object.assign(r, { file: fp.file, url: fp.url || "", mime: fp.mime || "", size: fp.size || 0, src: "ใบเสร็จที่ผู้ประกอบการแนบ (ระบบบัญชียังไม่อัปเดตยอด)" }); }
       rows.push(r);
       if (sp.id === "sld" && land && land.status === "done") land.ways.forEach(w => {
         const k = "pw:" + w.id;
@@ -550,7 +568,7 @@ const S = {
   session: null, view: "home", theme: "light", sideOff: false, mOpen: false,
   licenses: seedLicenses(), cases: [], seq: 8830,
   draft: null, activeCaseId: null, filter: "all", q: "",
-  hf: "all", tf: "all", sel: [], focusLic: null,
+  hf: "all", tf: "all", sel: [], focusLic: null, xf: "all",
   bellOpen: false, readN: {},
   login: { tab: "dbd", taxId: "", consent: false, phase: "idle", stepIdx: -1, result: null, user: "", pass: "", showPw: false, err: "" },
   dockMin: false
@@ -600,6 +618,7 @@ const STATUS = {
   director: { t: "รอ ผอ. อนุมัติ",     b: "bd-wn" },
   returned: { t: "ส่งกลับให้แก้ไข",    b: "bd-er" },
   pay:      { t: "รอชำระค่าธรรมเนียม", b: "bd-wn" },
+  verify:   { t: "รอตรวจสอบยอดชำระ", b: "bd-in" },
   issued:   { t: "ออกใบอนุญาตแล้ว",   b: "bd-ok" },
   normal:   { t: "ส่งต่อช่องทางปกติ",  b: "bd-nv" }
 };
@@ -649,7 +668,7 @@ function toast(msg, kind = "") {
 /* =====================================================================
    5) MODEL
    ===================================================================== */
-function licSnap(l) { return { licId: l.id, taxId: l.taxId, project: l.project, type: l.type, purpose: l.purpose, no: l.no, plant: l.plant, fuel: l.fuel, solar: l.solar || null, mw: l.mw, location: l.location, expiry: new Date(l.expiry) }; }
+function licSnap(l) { return { licId: l.id, taxId: l.taxId, project: l.project, feesClear: l.feesClear, feeProof: l.feeProof || null, type: l.type, purpose: l.purpose, no: l.no, plant: l.plant, fuel: l.fuel, solar: l.solar || null, mw: l.mw, location: l.location, expiry: new Date(l.expiry) }; }
 const projOf = (l) => PROJECTS[l.project] || { name: l.plant, solar: l.solar, location: l.location };
 const openCaseOf = (licId, ignore) => S.cases.find(c => c.status !== "issued" && c.id !== ignore && c.lics.some(x => x.licId === licId));
 
@@ -661,7 +680,7 @@ function eligibility(lic, ignoreCaseId) {
     { ok: !!SOLAR[lic.solar], t: "พลังงานแสงอาทิตย์ (โซลาร์) เท่านั้น", d: SOLAR[lic.solar] || `เชื้อเพลิง ${lic.fuel} — รับเฉพาะ Solar Rooftop, Solar Farm, Solar Floating` },
     { ok: d >= 0, t: "ใบอนุญาตเดิมยังไม่สิ้นอายุ", d: d >= 0 ? `สิ้นอายุ ${fmtDL(lic.expiry)} (อีก ${d} วัน)` : `สิ้นอายุไปแล้ว ${-d} วัน — กรุณาติดต่อสำนักงาน` },
     { ok: d <= CONFIG.maxAdvanceDays, t: `ยื่นภายใน ${CONFIG.maxAdvanceDays} วันก่อนสิ้นอายุ`, d: d <= CONFIG.maxAdvanceDays ? "อยู่ในช่วงเปิดรับคำขอ" : `เปิดให้ยื่นได้ตั้งแต่ ${fmtDL(addDays(new Date(lic.expiry), -CONFIG.maxAdvanceDays))}` },
-    { ok: lic.feesClear !== false, t: "ไม่มีค่าธรรมเนียมค้างชำระ", d: lic.feesClear !== false ? "ชำระค่าธรรมเนียมรายปีครบถ้วน" : "พบค่าธรรมเนียมรายปีค้างชำระ" },
+    { ok: lic.feesClear !== false || !!lic.feeProof, t: "ไม่มีค่าธรรมเนียมค้างชำระ", d: lic.feesClear !== false ? "ประวัติค่าธรรมเนียมรายปี 5 ปีชำระครบ" : lic.feeProof ? "ยืนยันด้วยใบเสร็จที่ผู้ประกอบการแนบ (ระบบบัญชียังไม่อัปเดตยอด)" : "พบค่าธรรมเนียมรายปีค้างชำระ — ชำระหรือแนบใบเสร็จยืนยัน" },
     { ok: (lic.compliance || "clear") === "clear", t: "ไม่มีคำสั่งหรือข้อร้องเรียนค้าง", d: "ไม่พบเรื่องค้างในระบบ" },
     { ok: !open, t: "ไม่มีคำขอต่ออายุค้างอยู่", d: open ? `มีคำขอ ${open.id} อยู่ระหว่างดำเนินการ` : "ไม่มีคำขอซ้ำ" }
   ];
@@ -671,24 +690,54 @@ const firstFail = (l) => { const f = eligibility(l).find(g => !g.ok); return f ?
 
 function finalizeIssue(c, t, seeded) {
   const y = new Date(t).getFullYear() + 543, multi = c.lics.length > 1;
-  c.receiptNo = `RC-${y}-${c.id.slice(-4)}`; c.paidAt = c.paidAt || t;
+  c.receiptNo = `RC-${y}-${c.id.slice(-4)}`; c.paidAt = c.paidAt || t; c.issuedAt = t;
   c.lics.forEach((l, i) => {
     const typ = LT(l.type), v = newValidity(l);
     l.newNo = `กกพ 0${l.type === "GEN" ? 1 : l.type === "SALE" ? 3 : 4}-1(${typ.code})/${y}-${c.id.slice(-4)}${multi ? "-" + (i + 1) : ""}`;
     l.verify = `${c.id.slice(-4)}${i + 1}-${rnd(5)}`; l.newStart = v[0]; l.newEnd = v[1];
-    if (!seeded) { const L = S.licenses.find(x => x.id === l.licId); if (L) { L.expiry = new Date(l.newEnd); L.no = l.newNo; } }
+    if (!seeded) { const L = S.licenses.find(x => x.id === l.licId); if (L) { L.prevExpiry = new Date(L.expiry); L.expiry = new Date(l.newEnd); L.no = l.newNo; L.renewedAt = t; L.feesClear = true; L.feeProof = null; } }
   });
 }
 function nextCaseId() { S.seq += 1; return "ERC-69-AR-" + S.seq; }
+const isMaterial = (t) => t === "minor" || t === "increase";
+function changeLabel(t, d) { return t === "general" ? "เปลี่ยนข้อมูลทั่วไป (ไม่ใช่สาระสำคัญ): " + (d || "-") : "ไม่มี (ต่ออายุตามรายละเอียดเดิม)"; }
+function feeHistory(l) {
+  const y = new Date().getFullYear() + 543, amt = Math.max(5000, Math.round((l.mw || 1) * 1000));
+  return [4, 3, 2, 1, 0].map(k => { let st = "paid"; if (k === 0 && l.feesClear === false) st = l.feeProof ? "proof" : "due"; return { yr: y - k, amt, st }; });
+}
+function feeHistTable(lics) {
+  const ys = feeHistory(lics[0]).map(h => h.yr);
+  return `<div class="tw"><table><thead><tr><th>ใบอนุญาต</th><th class="num">กำลังผลิตในฐานข้อมูล (MW)</th>${ys.map(y => `<th>ปี ${y}</th>`).join("")}</tr></thead><tbody>
+    ${lics.map(l => `<tr><td>${typeBadge(l.type)}<span class="sub num">${esc(l.no)}</span></td><td class="num">${l.mw.toFixed(2)}</td>${feeHistory(l).map(h => `<td><span class="bd ${h.st === "paid" ? "bd-ok" : h.st === "proof" ? "bd-in" : "bd-er"}">${h.st === "paid" ? "ชำระแล้ว" : h.st === "proof" ? "แนบใบเสร็จ" : "ค้างชำระ"}</span><span class="sub num">${money(h.amt)}</span></td>`).join("")}</tr>`).join("")}</tbody></table></div>
+    <div class="src-note">ที่มา: ระบบการเงิน สำนักงาน กกพ. (จำลอง) · ยอดเงินเป็นตัวเลขตัวอย่าง</div>`;
+}
+function rounds(l) {
+  const d = daysLeft(l), oc = openCaseOf(l.id);
+  return CONFIG.notifyDays.map(n => ({ n, date: addDays(new Date(l.expiry), -n), st: d <= n ? "sent" : oc ? "skip" : "sched" }));
+}
+function roundChips(l) {
+  return `<div class="chips">${rounds(l).map(r => `<span class="bd ${r.st === "sent" ? "bd-ok" : r.st === "skip" ? "bd-gy" : "bd-in"}" title="${fmtDL(r.date)}">${r.n} วัน · ${r.st === "sent" ? "ส่งแล้ว " + fmtD(r.date) : r.st === "skip" ? "ไม่ต้องแจ้ง (ยื่นแล้ว)" : "กำหนด " + fmtD(r.date)}</span>`).join("")}</div>`;
+}
+function downloadCsv(name, rows) {
+  if (!rows.length) return toast("ไม่มีข้อมูลให้ดาวน์โหลด", "wn");
+  const keys = Object.keys(rows[0]), q = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+  const csv = "\ufeff" + [keys.join(","), ...rows.map(r => keys.map(k => q(r[k])).join(","))].join("\r\n");
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })), a = document.createElement("a");
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast("ดาวน์โหลด " + name + " แล้ว", "ok");
+}
+function eventRows(c) {
+  return c.audit.map((a, i) => ({ event_id: `${c.id}-E${String(i + 1).padStart(3, "0")}`, case_id: c.id, timestamp: new Date(a.t).toISOString(), actor: a.who, activity: a.txt, channel: c.channel === "normal" ? "normal" : "auto-renewal", current_status: STATUS[c.status].t }));
+}
 function blockers(rows) { return rows.filter(r => !r.state || r.state === "flag"); }
 function paintSteps(sel, clsFn) {
   const ol = $(sel); if (!ol) return;
   Array.from(ol.children).forEach((li, i) => { const c = clsFn(i); if (li.className !== c) li.className = c; const st = li.firstElementChild; const t = c === "done" ? "✓" : c === "fail" ? "!" : c === "run" ? "" : String(i + 1); if (st.textContent !== t) st.textContent = t; });
 }
-function screenDocs(rows) { return { total: rows.length, sys: rows.filter(d => d.state === "sys").length, flag: rows.filter(d => d.state === "flag").length, file: rows.filter(d => d.state === "file").length, missing: rows.filter(d => !d.state).length }; }
+function screenDocs(rows) { return { ex: rows.filter(d => d.state === "exempt").length, total: rows.length, sys: rows.filter(d => d.state === "sys").length, flag: rows.filter(d => d.state === "flag").length, file: rows.filter(d => d.state === "file").length, missing: rows.filter(d => !d.state).length }; }
 
 function seedCases() {
-  const now = Date.now(), H = 3600000, off = CONFIG.accounts.find(a => a.role === "officer"), dir = CONFIG.accounts.find(a => a.role === "director");
+  const now = Date.now(), H = 3600000, off = CONFIG.accounts.find(a => a.role === "officer"), dir = CONFIG.accounts.find(a => a.role === "director"), fin = CONFIG.accounts.find(a => a.role === "finance");
   const mk = (o, i, cid) => Object.assign({ licId: cid + "-" + (i + 1), purpose: "IPS", fuel: "พลังงานแสงอาทิตย์" }, o, { expiry: addDays(today0(), o.off) });
   const defs = [
     { id: "ERC-69-AR-8821", taxId: "0105561098234", company: "บริษัท กรีนพาวเวอร์ อีสาน จำกัด", refs: ["L9"], status: "officer", ago: 20 },
@@ -706,7 +755,10 @@ function seedCases() {
       status: "pay", ago: 70, rv: 1, dr: 1, note: "เอกสารครบถ้วน หนังสืออนุญาตใช้ทางสาธารณะครอบคลุมแนว Plant Layout เห็นควรอนุมัติทั้ง 2 ฉบับ" },
     { id: "ERC-69-AR-8712", taxId: "0105557033891", company: "บริษัท ไทยโซลาร์ โฟลท จำกัด", proj: { name: "โครงการโซลาร์ลอยน้ำ กาญจนบุรี 1", solar: "floating", location: "อ.ท่าม่วง จ.กาญจนบุรี" },
       lics: [{ type: "GEN", no: "กกพ 01-1(ผ)/2564-0044", plant: "โรงไฟฟ้าพลังงานแสงอาทิตย์ลอยน้ำ กาญจนบุรี 1", solar: "floating", mw: 4.5, location: "อ.ท่าม่วง จ.กาญจนบุรี", off: 10 }],
-      status: "issued", ago: 120, rv: 1, dr: 1, note: "เอกสารครบถ้วน เห็นควรอนุมัติ" }
+      status: "issued", ago: 120, rv: 1, dr: 1, note: "เอกสารครบถ้วน เห็นควรอนุมัติ" },
+    { id: "ERC-69-AR-8748", taxId: "0105558011223", company: "บริษัท อีสเทิร์น รูฟท็อป จำกัด", proj: { name: "โครงการโซลาร์รูฟท็อป นิคมเหมราช ระยอง", solar: "rooftop", location: "อ.ปลวกแดง จ.ระยอง" },
+      lics: [{ type: "GEN", no: "กกพ 01-1(ผ)/2564-0077", plant: "โรงไฟฟ้าพลังงานแสงอาทิตย์บนหลังคา เหมราช ระยอง", solar: "rooftop", mw: 7.5, location: "อ.ปลวกแดง จ.ระยอง", off: 14 }],
+      status: "verify", ago: 90, rv: 1, dr: 1, note: "เอกสารครบถ้วน เห็นควรอนุมัติ" }
   ];
   return defs.map(o => {
     const lics = o.refs ? o.refs.map(r => licSnap(S.licenses.find(l => l.id === r))) : o.lics.map((x, i) => mk(x, i, o.id));
@@ -723,14 +775,22 @@ function seedCases() {
     const t0 = c.submittedAt, fl = c.docs.filter(d => d.state === "flag").length;
     c.audit = [
       { t: t0, who: c.company, txt: `ยื่นคำขอต่ออายุ ${lics.length} ใบอนุญาตผ่าน ERC 1-Channel`, k: "in" },
-      { t: new Date(+t0 + 60000), who: "ระบบตรวจเบื้องต้น", txt: fl ? `ตรวจเบื้องต้นพบข้อสังเกต ${fl} รายการ — ส่งให้เจ้าหน้าที่พิจารณา` : "ตรวจเกณฑ์และเอกสารเบื้องต้นครบถ้วน → เข้าคิวเจ้าหน้าที่ เริ่มนับ SLA", k: "ok" }
+      { t: new Date(+t0 + 60000), who: "ระบบ/AI ตรวจเบื้องต้น (จำลอง)", txt: fl ? `ตรวจเบื้องต้นพบข้อสังเกต ${fl} รายการ — ส่งให้เจ้าหน้าที่พิจารณา` : "ตรวจเกณฑ์และเอกสารเบื้องต้นครบถ้วน → เข้าคิวเจ้าหน้าที่ เริ่มนับ SLA", k: "ok" }
     ];
     c.sla = [{ start: new Date(+t0 + 60000), end: null }];
     const step = (h, who, txt, k) => { const t = new Date(+t0 + h * H); c.audit.push({ t, who, txt, k }); return t; };
-    if (c.status === "returned") c.sla[0].end = step(6, c.reviewer.name, "ส่งกลับให้ผู้ประกอบการแก้ไข: " + c.note, "er");
-    else if (["director", "pay", "issued"].includes(c.status)) step(5, c.reviewer.name, "ตรวจเอกสารแล้ว เสนอ ผอ. ฝ่ายใบอนุญาต: " + c.note, "in");
-    if (["pay", "issued"].includes(c.status)) c.sla[0].end = step(22, c.director.name, "อนุมัติต่ออายุ (ตามอำนาจที่ได้รับมอบ) → ออกใบแจ้งชำระค่าธรรมเนียม", "ok");
-    if (c.status === "issued") { const t = step(40, c.company, "ชำระค่าธรรมเนียม " + money(feeTotal(lics)) + " บาท", "ok"); c.paidAt = t; step(40.02, "ระบบ", "ออกใบอนุญาตอิเล็กทรอนิกส์และใบเสร็จรับเงิน", "ok"); finalizeIssue(c, t, true); }
+    if (c.status === "returned") {
+      const t = step(6, c.reviewer.name, "ส่งกลับให้ผู้ประกอบการแก้ไข: " + c.note, "er"); c.sla[0].end = t;
+      c.corr = { no: `กกพ (อพ) ${new Date(t).getFullYear() + 543}/ข${c.id.slice(-4)}`, at: t, items: c.docs.filter(d => d.state === "flag").map(d => d.name), note: c.note, by: c.reviewer.name };
+      step(6.01, "ระบบ", `ออกหนังสือขอให้แก้ไขเอกสาร ${c.corr.no} อัตโนมัติ · แจ้งทางอีเมลและ Portal (จำลอง) · หยุดนับ SLA`, "wn");
+    }
+    else if (["director", "pay", "verify", "issued"].includes(c.status)) step(5, c.reviewer.name, "ตรวจเอกสารแล้ว เสนอ ผอ. ฝ่ายใบอนุญาต: " + c.note, "in");
+    if (["pay", "verify", "issued"].includes(c.status)) {
+      const t = step(22, c.director.name, "อนุมัติต่ออายุ (ตามอำนาจที่ได้รับมอบ) → ออกหนังสือแจ้งผลและใบแจ้งชำระค่าธรรมเนียม", "ok"); c.sla[0].end = t;
+      c.decNo = `กกพ (อพ) ${new Date(t).getFullYear() + 543}/ม${c.id.slice(-4)}`; c.decAt = t;
+    }
+    if (c.status === "verify" || c.status === "issued") { const t = step(30, c.company, "แนบหลักฐานการชำระเงิน (สลิป) " + money(feeTotal(lics)) + " บาท", "in"); c.slip = { file: `Slip_${c.id.slice(-4)}.jpg`, at: t }; }
+    if (c.status === "issued") { const t = step(40, fin.name, "ตรวจสอบและยืนยันยอดชำระ " + money(feeTotal(lics)) + " บาท", "ok"); c.paidAt = t; step(40.02, "ระบบ", "ออกใบอนุญาตอิเล็กทรอนิกส์ (PDF) ใบเสร็จรับเงิน และตั้งรอบแจ้งเตือนถัดไป", "ok"); finalizeIssue(c, t, true); }
     return c;
   });
 }
@@ -828,7 +888,7 @@ function vLogin() {
       </div>
       <div class="err" role="alert">${esc(L.err)}</div>
       <button class="btn btn-pri btn-lg btn-block" type="submit">เข้าสู่ระบบ</button>
-      <div class="hint" style="margin-top:12px;text-align:center">บัญชีทดสอบ: <b>USER01</b> / PASSWORD01 (เจ้าหน้าที่) · <b>USER02</b> / PASSWORD02 (ผอ.)</div>
+      <div class="hint" style="margin-top:12px;text-align:center">บัญชีทดสอบ: <b>USER01</b> / PASSWORD01 (เจ้าหน้าที่) · <b>USER02</b> / PASSWORD02 (ผอ.) · <b>USER03</b> / PASSWORD03 (การเงิน)</div>
     </form>`;
   return `<div class="auth">
     <section class="auth-brand">
@@ -860,6 +920,7 @@ function vLogin() {
 /* =====================================================================
    8) SHELL + BELL
    ===================================================================== */
+function mineStatus() { const r = S.session.role; return r === "director" ? "director" : r === "finance" ? "verify" : "officer"; }
 function navItems() {
   if (S.session.kind === "operator") {
     const mine = S.cases.filter(c => c.taxId === S.session.taxId);
@@ -867,10 +928,14 @@ function navItems() {
     return [{ g: "บริการ" }, { v: "home", t: "ใบอนุญาตของฉัน", i: "home" }, { v: "renew", t: "ยื่นต่ออายุ", i: "refresh" }, { v: "cases", t: "ติดตามคำขอ", i: "inbox", n: need },
       { g: "ข้อมูล" }, { v: "criteria", t: "เกณฑ์ช่องทางอัตโนมัติ", i: "shield" }, { v: "guide", t: "คู่มือผู้ประกอบการ", i: "book" }];
   }
-  const wait = S.cases.filter(c => c.status === (S.session.role === "director" ? "director" : "officer")).length;
-  return [{ g: "งานของฉัน" }, { v: "queue", t: "คิวคำขอ", i: "inbox", n: wait }, { g: "ข้อมูล" }, { v: "criteria", t: "เกณฑ์ช่องทางอัตโนมัติ", i: "shield" }];
+  const wait = S.cases.filter(c => c.status === mineStatus()).length;
+  if (S.session.role === "finance") return [{ g: "งานของฉัน" }, { v: "queue", t: "ตรวจยอดชำระ", i: "receipt", n: wait }, { g: "ข้อมูล" }, { v: "criteria", t: "เกณฑ์ช่องทางอัตโนมัติ", i: "shield" }];
+  const exp = S.licenses.filter(l => daysLeft(l) <= 30 && !openCaseOf(l.id)).length;
+  return [{ g: "งานของฉัน" }, { v: "queue", t: "คิวคำขอ", i: "inbox", n: wait }, { v: "expiring", t: "ใบอนุญาตใกล้หมดอายุ", i: "bell", n: exp },
+    { g: "ติดตามผล" }, { v: "impact", t: "ตัวชี้วัด & Event log", i: "layers" }, { v: "accept", t: "เกณฑ์การยอมรับ (Demo)", i: "check" },
+    { g: "ข้อมูล" }, { v: "criteria", t: "เกณฑ์ช่องทางอัตโนมัติ", i: "shield" }];
 }
-const VIEW_T = { home: "ใบอนุญาตของฉัน", renew: "ยื่นต่ออายุ", cases: "ติดตามคำขอ", case: "รายละเอียดคำขอ", criteria: "เกณฑ์ช่องทางอัตโนมัติ", guide: "คู่มือผู้ประกอบการ", queue: "คิวคำขอ" };
+const VIEW_T = { expiring: "ใบอนุญาตใกล้หมดอายุ", impact: "ตัวชี้วัด & Event log", accept: "เกณฑ์การยอมรับ (Demo)", home: "ใบอนุญาตของฉัน", renew: "ยื่นต่ออายุ", cases: "ติดตามคำขอ", case: "รายละเอียดคำขอ", criteria: "เกณฑ์ช่องทางอัตโนมัติ", guide: "คู่มือผู้ประกอบการ", queue: "คิวคำขอ" };
 
 const NLV = {
   exp: { t: "สิ้นอายุแล้ว", c: "#64748b" },
@@ -881,7 +946,9 @@ const NLV = {
 };
 function notifs() {
   if (!S.session) return [];
-  const pool = S.session.kind === "operator" ? S.licenses.filter(l => l.taxId === S.session.taxId) : S.licenses;
+  return notifsFrom(S.session.kind === "operator" ? S.licenses.filter(l => l.taxId === S.session.taxId) : S.licenses);
+}
+function notifsFrom(pool) {
   return pool.map(l => {
     const d = daysLeft(l), lv = d < 0 ? "exp" : d <= 7 ? "d7" : d <= 30 ? "d30" : d <= 60 ? "d60" : d <= CONFIG.maxAdvanceDays ? "d90" : null;
     return lv ? { l, d, lv, key: l.id + "|" + lv } : null;
@@ -948,7 +1015,7 @@ function licAction(l) {
   if (l.purpose !== "IPS") return `<span class="bd bd-gy">ช่องทางปกติ (ไม่ใช่ IPS)</span>`;
   if (!SOLAR[l.solar]) return `<span class="bd bd-gy">ช่องทางปกติ (ไม่ใช่โซลาร์)</span>`;
   if (!dirOk(l.taxId)) return `<span class="bd bd-er">ไม่มีกรรมการสัญชาติไทย</span>`;
-  if (l.feesClear === false) return `<span class="bd bd-er">ค้างค่าธรรมเนียม</span>`;
+  if (l.feesClear === false && !l.feeProof) return `<button class="btn btn-dg btn-sm" data-a="feeProof" data-id="${l.id}">ค้างค่าธรรมเนียม · แนบใบเสร็จ</button>`;
   if (d < 0) return `<span class="bd bd-er">สิ้นอายุ · ติดต่อสำนักงาน</span>`;
   if (d > CONFIG.maxAdvanceDays) return `<span class="bd bd-gy">เปิดยื่น ${fmtD(addDays(new Date(l.expiry), -CONFIG.maxAdvanceDays))}</span>`;
   return `<button class="btn btn-pri btn-sm" data-a="startOne" data-id="${l.id}">ยื่นใบนี้</button>`;
@@ -1038,6 +1105,7 @@ function appliesHtml(r, lics) {
   return `<div class="applies"><span class="bd bd-nv">ใช้ร่วม ${r.licIds.length} ใบ</span>${r.licIds.map(id => typeBadge(lics.find(x => x.licId === id).type)).join("")}</div>`;
 }
 function docState(r) {
+  if (r.state === "exempt") return '<span class="bd bd-ok">ได้รับยกเว้น</span>';
   if (r.sim === "ok") return '<span class="bd bd-ok">ถูกต้อง (จำลอง)</span>';
   if (r.sim === "bad") return '<span class="bd bd-er">ไม่ถูกต้อง (จำลอง)</span>';
   if (r.state === "sys") return '<span class="bd bd-ok">ดึงจากระบบ</span>';
@@ -1046,6 +1114,7 @@ function docState(r) {
   return '<span class="bd bd-gy">ยังไม่มีไฟล์</span>';
 }
 function fileCell(r) {
+  if (r.state === "exempt") return `<span class="src">${esc(r.src)}</span>`;
   if (!r.state) return `<span class="src">${r.redo ? "ต้องแนบไฟล์ใหม่" : r.id === "pw" ? "ยังไม่พบหนังสืออนุญาตในระบบ กรุณาแนบเอกสารจากหน่วยงานผู้ดูแล" : "ระบบไม่มีข้อมูลนี้ กรุณาแนบเอง"}</span>`;
   return `<span class="fname">${esc(r.file)}${r.size ? " · " + fmtSize(r.size) : ""}</span><span class="src" style="display:block">${r.up ? "แนบโดยผู้ประกอบการ" : r.mock ? "ไฟล์จำลองสำหรับสาธิต" : (r.id === "pw" ? "หน่วยงาน: " : "ที่มา: ") + esc(r.src)}</span>`;
 }
@@ -1107,6 +1176,14 @@ async function runLand() {
   L.status = "done"; L.at = new Date(); render();
   toast(L.ways.length ? `พบทาง/ที่สาธารณะ ${L.ways.length} แห่ง · เพิ่มรายการหนังสืออนุญาตในเอกสารแล้ว` : "ไม่พบทางสาธารณะใน Plant Layout", L.ways.length ? "wn" : "ok");
 }
+function caseChecks(c) {
+  const bl = blockers(c.docs || []);
+  return [
+    { t: "ไม่มีการเปลี่ยนแปลงสาระสำคัญ", ok: !isMaterial(c.changeType), d: changeLabel(c.changeType, c.changeDetails) },
+    { t: "ตรวจ Plant Layout กับฐานข้อมูลกรมที่ดินแล้ว", ok: !!(c.land && c.land.status === "done"), d: landSummary(c.land) },
+    { t: "เอกสารครบและถูกต้องทุกรายการ", ok: !bl.length, d: bl.length ? `ต้องแก้ ${bl.length} รายการ` : "ครบถ้วน" }
+  ];
+}
 function gateMatrix(lics, gatesOf) {
   const G = lics.map(gatesOf), titles = G[0].map(g => g.t);
   return `<div class="tw"><table class="mx"><thead><tr><th>เกณฑ์</th>${lics.map(l => `<th>${LT(l.type).label}<span class="sub">${esc(l.no)}</span></th>`).join("")}</tr></thead>
@@ -1136,19 +1213,21 @@ function vRenew() {
       <div class="fg">${ro("ชื่อนิติบุคคล", co.name)}${ro("เลขทะเบียนนิติบุคคล", S.session.taxId)}${ro("โครงการ", p.name)}${ro("แหล่งพลังงาน", SOLAR[p.solar] || "-")}</div>
       <div class="tw" style="margin-top:14px"><table><thead><tr><th>ใบอนุญาต</th><th>เลขที่</th><th>สถานประกอบกิจการ</th><th class="num">ขนาด (MW)</th><th>สิ้นอายุ</th></tr></thead>
       <tbody>${lics.map(l => `<tr><td>${typeBadge(l.type)}</td><td class="num">${esc(l.no)}</td><td>${esc(l.plant)}</td><td class="num">${l.mw.toFixed(2)}</td><td>${fmtD(l.expiry)}</td></tr>`).join("")}</tbody></table></div></section>
+    <section class="card"><div class="ch"><div><h2 class="ct">ข้อมูลเดิมจากฐานข้อมูล: กำลังผลิตและค่าธรรมเนียมรายปีย้อนหลัง 5 ปี</h2><div class="cs">ระบบดึงให้อัตโนมัติ ใช้ตรวจว่าไม่มีหนี้ค้างและข้อมูลตรงกับใบอนุญาตเดิม</div></div></div>${feeHistTable(lics)}</section>
     <section class="card">${dirCard(S.session.taxId)}</section>
-    <section class="card"><div class="ch"><div><h2 class="ct">การเปลี่ยนแปลงรายละเอียด</h2><div class="cs">ช่องทางอัตโนมัติรับเฉพาะการต่ออายุตามรายละเอียดเดิมเท่านั้น (มีผลกับทุกใบในคำขอนี้)</div></div></div>
-      <div class="opts" role="radiogroup" aria-label="การเปลี่ยนแปลง">${opt("none", "ไม่มีการเปลี่ยนแปลง", "ต่ออายุตามรายละเอียดเดิม · ยื่นช่องทางอัตโนมัติได้")}${opt("minor", "เปลี่ยนแปลงแบบลดลงหรือเท่าเดิม", "เช่น เปลี่ยนอุปกรณ์ ลดกำลังผลิต · ต้องยื่นช่องทางปกติ", "block")}${opt("increase", "เพิ่มกำลังผลิต / ขยายขอบเขต", "ต้องยื่นช่องทางปกติ และเสนอ กกพ. พิจารณา", "block")}</div>
+    <section class="card"><div class="ch"><div><h2 class="ct">คัดกรองการเปลี่ยนแปลงสาระสำคัญ</h2><div class="cs">สาระสำคัญ = กำลังผลิต · ชนิดเชื้อเพลิง · ที่ตั้ง · วัตถุประสงค์การประกอบกิจการ (เทียบกับฐานข้อมูลใบอนุญาตเดิม) · มีผลกับทุกใบในคำขอนี้</div></div></div>
+      <div class="opts" role="radiogroup" aria-label="การเปลี่ยนแปลง">${opt("none", "ไม่มีการเปลี่ยนแปลง", "ต่ออายุตามรายละเอียดเดิม · ยื่นช่องทางอัตโนมัติได้")}${opt("general", "เปลี่ยนข้อมูลทั่วไป (ไม่ใช่สาระสำคัญ)", "เช่น ผู้ติดต่อ ชื่อผู้รับมอบอำนาจ · ยังอยู่ช่องทางอัตโนมัติ")}${opt("minor", "เปลี่ยนแปลงแบบลดลงหรือเท่าเดิม", "เช่น เปลี่ยนอุปกรณ์ ลดกำลังผลิต · ต้องยื่นช่องทางปกติ", "block")}${opt("increase", "เพิ่มกำลังผลิต / ขยายขอบเขต", "ต้องยื่นช่องทางปกติ และเสนอ กกพ. พิจารณา", "block")}</div>
+      ${D.changeType === "general" ? `<div style="margin-top:12px"><label class="lb" for="genD">รายละเอียดข้อมูลที่เปลี่ยน <span class="req">*</span></label><textarea class="fld" id="genD" data-f="draft.generalDetail" placeholder="เช่น เปลี่ยนผู้รับมอบอำนาจจาก นาย ก. เป็น นาง ข.">${esc(D.generalDetail || "")}</textarea><div class="hint">ข้อยกเว้นตาม Prototype Brief: การแก้ไขข้อมูลทั่วไปที่ไม่ใช่สาระสำคัญ ยังดำเนินการในช่องทางต่ออายุอัตโนมัติได้</div></div>` : ""}
       ${D.changeType === "minor" ? `<div class="alert er"><div><b>ต้องยื่นผ่านช่องทางปกติ</b>การเปลี่ยนแปลงรายละเอียด แม้ลดลงหรือเท่าเดิม ไม่อยู่ในขอบเขตช่องทางอัตโนมัติ กรุณายื่นคำขอผ่านช่องทางปกติ</div></div>` : ""}
       ${D.changeType === "increase" ? `<div class="alert er"><div><b>ต้องยื่นผ่านช่องทางปกติ และเสนอ กกพ. พิจารณา</b>การเพิ่มกำลังผลิตหรือขยายขอบเขตการประกอบกิจการต้องเสนอคณะกรรมการกำกับกิจการพลังงาน (กกพ.) พิจารณา</div></div>` : ""}
-      ${D.changeType !== "none" && !D.caseId ? `<div class="normal-cta"><span>ต้องการดูว่าคำขอนี้จะเดินต่ออย่างไรในช่องทางปกติ? ระบบจะส่งต่อข้อมูลที่กรอกไว้ให้โดยไม่ต้องกรอกใหม่</span><button class="btn btn-nv" type="button" data-a="normalSim">จำลองการยื่นผ่านช่องทางปกติ</button></div>` : ""}
+      ${isMaterial(D.changeType) && !D.caseId ? `<div class="normal-cta"><span>ต้องการดูว่าคำขอนี้จะเดินต่ออย่างไรในช่องทางปกติ? ระบบจะส่งต่อข้อมูลที่กรอกไว้ให้โดยไม่ต้องกรอกใหม่</span><button class="btn btn-nv" type="button" data-a="normalSim">จำลองการยื่นผ่านช่องทางปกติ</button></div>` : ""}
     </section>
     <section class="card"><div class="ch"><div><h2 class="ct">ผู้ประสานงาน</h2></div></div>
       <div class="fg"><div><label class="lb" for="cn">ชื่อ-นามสกุล <span class="req">*</span></label><input class="fld" id="cn" data-f="draft.contact.name" value="${esc(D.contact.name)}" autocomplete="name"></div>
         <div><label class="lb" for="cp">โทรศัพท์ <span class="req">*</span></label><input class="fld" id="cp" data-f="draft.contact.phone" value="${esc(D.contact.phone)}" inputmode="tel" autocomplete="tel" placeholder="0812345678"></div>
         <div class="full"><label class="lb" for="ce">อีเมล <span class="req">*</span></label><input class="fld" id="ce" data-f="draft.contact.email" type="email" value="${esc(D.contact.email)}" autocomplete="email"></div></div>
       <div class="err" id="s2err" role="alert"></div>
-      <div class="foot"><button class="btn btn-gh" data-a="wizBack">← ย้อนกลับ</button><button class="btn btn-pri" data-a="wizNext" ${D.changeType !== "none" ? "disabled" : ""}>ถัดไป: เอกสารประกอบ →</button></div></section>`;
+      <div class="foot"><button class="btn btn-gh" data-a="wizBack">← ย้อนกลับ</button><button class="btn btn-pri" data-a="wizNext" ${isMaterial(D.changeType) ? "disabled" : ""}>ถัดไป: เอกสารประกอบ →</button></div></section>`;
   }
   if (D.step === 3) {
     const rows = draftRows(), naive = snaps.reduce((s, l) => s + buildDocRows([l], D.changeType, {}, null, S.session.taxId, D.land).length, 0);
@@ -1179,7 +1258,7 @@ function vRenew() {
         <div class="tw"><table><thead><tr><th>ใบอนุญาต</th><th>เลขที่เดิม</th><th>อายุใบอนุญาตใหม่</th><th class="num">ค่าธรรมเนียม (บาท)</th></tr></thead>
         <tbody>${lics.map(l => { const v = newValidity(l); return `<tr><td>${typeBadge(l.type)}</td><td class="num">${esc(l.no)}</td><td>${fmtD(v[0])} – ${fmtD(v[1])}</td><td class="num">${money(LT(l.type).fee)}</td></tr>`; }).join("")}
         <tr><td colspan="3"><b>รวม (ชำระหลัง ผอ. อนุมัติ)</b></td><td class="num"><b>${money(feeTotal(lics))}</b></td></tr></tbody></table></div>
-        <dl class="kv" style="margin-top:14px"><dt>โครงการ</dt><dd>${esc(p.name)}</dd><dt>การเปลี่ยนแปลง</dt><dd>ไม่มี (ต่ออายุตามรายละเอียดเดิม)</dd><dt>Plant Layout × กรมที่ดิน</dt><dd>${esc(landSummary(D.land))}</dd>
+        <dl class="kv" style="margin-top:14px"><dt>โครงการ</dt><dd>${esc(p.name)}</dd><dt>การเปลี่ยนแปลง</dt><dd>${esc(changeLabel(D.changeType, D.generalDetail))}</dd><dt>Plant Layout × กรมที่ดิน</dt><dd>${esc(landSummary(D.land))}</dd>
         <dt>เอกสาร</dt><dd>${rows.length} รายการ</dd><dt>ผู้ประสานงาน</dt><dd>${esc(D.contact.name)} · ${esc(D.contact.phone)} · ${esc(D.contact.email)}</dd></dl>
         <label class="chk" style="margin-top:16px"><input type="checkbox" data-f="draft.certify" ${D.certify ? "checked" : ""} ${bl.length ? "disabled" : ""}><span>ข้าพเจ้าขอรับรองว่าข้อมูลและเอกสารที่ยื่นเป็นความจริงทุกประการ</span></label>
         <div class="err" id="s4err" role="alert"></div>
@@ -1207,7 +1286,7 @@ function docsEditTable(rows, lics) {
     <td><b>${esc(r.name)}</b>${r.land ? '<div class="applies"><span class="bd bd-wn">จากผลตรวจกรมที่ดิน</span></div>' : ""}${appliesHtml(r, lics)}${r.flag ? `<div class="flag">${esc(r.flag)}</div>` : ""}</td>
     <td>${fileCell(r)}</td><td>${docState(r)}</td>
     <td><div class="docact">
-      ${r.state ? `<button class="btn btn-gh btn-sm" data-a="docView" data-c="draft" data-k="${r.key}">${ic("eye", 14)}ดู</button>` : ""}
+      ${r.state && r.state !== "exempt" ? `<button class="btn btn-gh btn-sm" data-a="docView" data-c="draft" data-k="${r.key}">${ic("eye", 14)}ดู</button>` : ""}
       <label class="btn btn-cy btn-sm">${ic("up", 14)}${r.up ? "เปลี่ยนไฟล์" : r.state ? "แนบไฟล์ใหม่" : "แนบไฟล์"}<input type="file" data-up="${r.key}" accept=".pdf,.jpg,.jpeg,.png,.xlsx,.docx" aria-label="แนบไฟล์ ${esc(r.name)}"></label>
       ${r.up ? `<button class="btn btn-gh btn-sm" data-a="docRestore" data-k="${r.key}">${r.hasSys && !r.redo ? "ใช้ไฟล์จากระบบ" : "ลบไฟล์"}</button>` : ""}
       <button class="btn btn-sm ${r.sim === "ok" ? "sim-ok" : "btn-gh"}" data-a="docSim" data-k="${r.key}" data-v="ok" aria-pressed="${r.sim === "ok"}">จำลอง: ถูกต้อง</button>
@@ -1229,8 +1308,8 @@ function trackHtml(c) {
     const ns = ["ยื่นคำขอ", "คัดกรอง: ส่งต่อช่องทางปกติ", "เจ้าหน้าที่ตรวจ (ช่องทางปกติ)", c.changeType === "increase" ? "เสนอ กกพ. พิจารณา" : "พิจารณาตามระเบียบ", "ชำระค่าธรรมเนียม", "ออกใบอนุญาต"];
     return `<ol class="track">${ns.map((s, i) => `<li class="${i < 2 ? "done" : i === 2 ? "now" : ""}"><span class="d">${i < 2 ? "✓" : i + 1}</span>${s}</li>`).join("")}</ol>`;
   }
-  const steps = ["ยื่นคำขอ", "ตรวจเบื้องต้น", "เจ้าหน้าที่ตรวจ", "ผอ. อนุมัติ", "ชำระค่าธรรมเนียม", "ออกใบอนุญาต"];
-  const now = { officer: 2, returned: 2, director: 3, pay: 4, issued: 6 }[c.status];
+  const steps = ["ยื่นคำขอ", "ระบบ/AI ตรวจเบื้องต้น", "เจ้าหน้าที่ตรวจ", "ผอ. อนุมัติ", "ชำระ / การเงินตรวจยอด", "ออกใบอนุญาต PDF"];
+  const now = { officer: 2, returned: 2, director: 3, pay: 4, verify: 4, issued: 6 }[c.status];
   return `<ol class="track">${steps.map((s, i) => `<li class="${i < now ? "done" : i === now ? (c.status === "returned" ? "now warn" : "now") : ""}"><span class="d">${i < now ? "✓" : i === now && c.status === "returned" ? "!" : i + 1}</span>${s}</li>`).join("")}</ol>`;
 }
 function slaCard(c) {
@@ -1242,7 +1321,7 @@ function slaCard(c) {
 function timeline(c) { return `<ul class="tl">${c.audit.slice().reverse().map(a => `<li class="${a.k || ""}"><time>${fmtT(a.t)}</time><div>${esc(a.txt)}</div><div class="who2">${esc(a.who)}</div></li>`).join("")}</ul>`; }
 function infoKv(c) {
   return `<dl class="kv"><dt>ผู้ยื่นคำขอ</dt><dd>${esc(c.company)} (${esc(c.taxId)})</dd><dt>โครงการ</dt><dd>${esc(c.proj.name)}</dd><dt>แหล่งพลังงาน</dt><dd>${esc(SOLAR[c.proj.solar] || "-")}</dd><dt>ที่ตั้ง</dt><dd>${esc(c.proj.location)}</dd>
-    <dt>การเปลี่ยนแปลง</dt><dd>${c.channel === "normal" ? `${c.changeType === "increase" ? "เพิ่มกำลังผลิต/ขยายขอบเขต" : "ลดลงหรือเท่าเดิม"} — ${esc(c.changeDetails)} (${c.lics[0].mw.toFixed(2)} → ${esc(c.newMW)} MW)` : "ไม่มี (ต่ออายุตามรายละเอียดเดิม)"}</dd><dt>ช่องทาง</dt><dd>${c.channel === "normal" ? "ช่องทางปกติ" + (c.changeType === "increase" ? " · ต้องเสนอ กกพ. พิจารณา" : "") : "ช่องทางอัตโนมัติ (IPS Solar)"}</dd><dt>ผู้ประสานงาน</dt><dd>${esc(c.contact.name)} · ${esc(c.contact.phone)} · ${esc(c.contact.email)}</dd></dl>
+    <dt>การเปลี่ยนแปลง</dt><dd>${c.channel === "normal" ? `${c.changeType === "increase" ? "เพิ่มกำลังผลิต/ขยายขอบเขต" : "ลดลงหรือเท่าเดิม"} — ${esc(c.changeDetails)} (${c.lics[0].mw.toFixed(2)} → ${esc(c.newMW)} MW)` : esc(changeLabel(c.changeType, c.changeDetails))}</dd><dt>ช่องทาง</dt><dd>${c.channel === "normal" ? "ช่องทางปกติ" + (c.changeType === "increase" ? " · ต้องเสนอ กกพ. พิจารณา" : "") : "ช่องทางอัตโนมัติ (IPS Solar)"}</dd><dt>ผู้ประสานงาน</dt><dd>${esc(c.contact.name)} · ${esc(c.contact.phone)} · ${esc(c.contact.email)}</dd></dl>
     <div class="tw" style="margin-top:14px"><table><thead><tr><th>ใบอนุญาต</th><th>เลขที่</th><th>สถานประกอบกิจการ</th><th class="num">MW</th><th>สิ้นอายุเดิม</th></tr></thead>
     <tbody>${c.lics.map(l => `<tr><td>${typeBadge(l.type)}</td><td class="num">${esc(l.no)}</td><td>${esc(l.plant)}</td><td class="num">${l.mw.toFixed(2)}</td><td>${fmtD(l.expiry)}</td></tr>`).join("")}</tbody></table></div>`;
 }
@@ -1254,17 +1333,20 @@ function docsViewTable(c) {
 function issuedBox(c) {
   return `<div class="issued"><span class="bd bd-ok">ออกใบอนุญาตอิเล็กทรอนิกส์แล้ว ${c.lics.length} ฉบับ</span>
     <div class="tw" style="margin-top:10px;background:var(--cs)"><table><tbody>${c.lics.map((l, i) => `<tr><td>${typeBadge(l.type)}</td><td class="num"><b>${esc(l.newNo)}</b><span class="sub">มีผล ${fmtD(l.newStart)} – ${fmtD(l.newEnd)}</span></td><td><button class="btn btn-pri btn-sm" data-a="license" data-id="${c.id}" data-i="${i}">${ic("file", 14)}ใบอนุญาต</button></td></tr>`).join("")}</tbody></table></div>
-    <div class="toolbar" style="margin-top:10px"><button class="btn btn-gh" data-a="receipt" data-id="${c.id}">${ic("receipt")}ใบเสร็จรับเงิน</button></div></div>`;
+    <div class="toolbar" style="margin-top:10px"><button class="btn btn-gh" data-a="receipt" data-id="${c.id}">${ic("receipt")}ใบเสร็จรับเงิน</button>${c.decNo ? `<button class="btn btn-gh" data-a="doc" data-k="decision" data-id="${c.id}">หนังสือแจ้งผล</button>` : ""}</div>
+    <div class="src-note">ตั้งรอบแจ้งเตือนถัดไปแล้ว: ${c.lics.map(l => `${LT(l.type).label} → ${CONFIG.notifyDays.map(n => `${n} วัน (${fmtD(addDays(new Date(l.newEnd), -n))})`).join(" · ")}`).join(" | ")}</div></div>`;
 }
 function vCaseOperator(c) {
   let panel = "";
   const tot = feeTotal(c.lics);
   if (c.status === "officer" || c.status === "director") panel = `<div class="alert in"><div><b>อยู่ระหว่างพิจารณา</b>${c.status === "officer" ? "เจ้าหน้าที่ฝ่ายใบอนุญาตกำลังตรวจเอกสาร" : "เจ้าหน้าที่ตรวจแล้ว รอ ผอ. ฝ่ายใบอนุญาตอนุมัติ"}</div></div>`;
-  if (c.status === "returned") panel = `<div class="alert er"><div><b>สำนักงานส่งคำขอกลับให้แก้ไข</b>${esc(c.note)}</div></div><button class="btn btn-pri" data-a="resubmit" data-id="${c.id}">แก้ไขและยื่นอีกครั้ง</button>`;
+  if (c.status === "returned") panel = `<div class="alert er"><div><b>สำนักงานส่งคำขอกลับให้แก้ไข · หยุดนับ SLA ชั่วคราว</b>${esc(c.note)}</div></div><div class="toolbar">${c.corr ? `<button class="btn btn-gh" data-a="doc" data-k="correction" data-id="${c.id}">${ic("file")}หนังสือขอให้แก้ไข ${esc(c.corr.no)}</button>` : ""}<button class="btn btn-pri" data-a="resubmit" data-id="${c.id}">แก้ไขและยื่นอีกครั้ง (ระบบนับ SLA ต่ออัตโนมัติ)</button></div>`;
   if (c.status === "pay") panel = `<div class="pay"><div><span class="bd bd-ok">ผอ. ฝ่ายใบอนุญาตอนุมัติแล้ว</span><h3 style="margin:8px 0 4px;font-size:17px">ใบแจ้งชำระค่าธรรมเนียม</h3>
       <dl class="kv"><dt>รหัสอ้างอิง</dt><dd class="num">${c.id.replace(/-/g, "")}</dd>${c.lics.map(l => `<dt>${LT(l.type).label}</dt><dd>${money(LT(l.type).fee)} บาท</dd>`).join("")}<dt>รวม</dt><dd style="font-size:18px;color:var(--intx)">${money(tot)} บาท</dd></dl>
-      <button class="btn btn-ok btn-lg" style="margin-top:12px" data-a="pay" data-id="${c.id}">ยืนยันการชำระเงิน (จำลอง)</button></div>
+      ${c.payNote ? `<div class="alert er"><div><b>การเงินแจ้งยอดไม่ถูกต้อง</b>${esc(c.payNote)}</div></div>` : ""}
+      <div class="toolbar" style="margin-top:12px"><label class="btn btn-cy slipup">${ic("up", 15)}แนบสลิปการโอน<input type="file" data-slip="${c.id}" accept=".pdf,.jpg,.jpeg,.png" aria-label="แนบสลิปการโอน"></label><button class="btn btn-ok" data-a="pay" data-id="${c.id}">จำลอง: แนบสลิปตัวอย่าง</button>${c.decNo ? `<button class="btn btn-gh" data-a="doc" data-k="decision" data-id="${c.id}">หนังสือแจ้งผล</button>` : ""}</div></div>
       <div style="text-align:center">${fakeQR(116)}<div class="hint">QR ตัวอย่าง · สแกนไม่ได้</div></div></div>`;
+  if (c.status === "verify") panel = `<div class="alert in"><div><b>ส่งหลักฐานการชำระแล้ว · รอเจ้าหน้าที่การเงินตรวจสอบยอด</b>ยอด ${money(tot)} บาท · ${esc(c.slip ? c.slip.file : "-")}</div></div><div class="toolbar"><button class="btn btn-gh" data-a="slipView" data-id="${c.id}">${ic("eye", 15)}ดูสลิป</button>${c.decNo ? `<button class="btn btn-gh" data-a="doc" data-k="decision" data-id="${c.id}">หนังสือแจ้งผล</button>` : ""}</div>`;
   if (c.status === "issued") panel = issuedBox(c);
   if (c.channel === "normal") panel = `<div class="alert in"><div><b>ส่งต่อเข้าช่องทางปกติแล้ว (จำลอง)</b>${c.changeType === "increase" ? "คำขอเพิ่มกำลังผลิต/ขยายขอบเขตต้องเสนอ กกพ. พิจารณา เจ้าหน้าที่จะติดต่อผู้ประสานงานเพื่อขอเอกสารเพิ่มเติม" : "เจ้าหน้าที่จะพิจารณาตามขั้นตอนของช่องทางปกติ และติดต่อผู้ประสานงานหากต้องการเอกสารเพิ่มเติม"}</div></div>`;
   if (c.channel === "normal") return `<section class="card"><div class="ch"><div><div class="cs">คำขอเลขที่</div><h2 class="ct" style="font-size:20px">${c.id}</h2><div class="cs">${esc(c.proj.name)} · ${c.lics.length} ใบอนุญาต · ยื่นเมื่อ ${fmtT(c.submittedAt)}</div></div>${stBadge(c.status)}</div>${trackHtml(c)}${panel}</section>
@@ -1287,14 +1369,14 @@ function fakeQR(s) {
 
 /* ---------- STAFF ---------- */
 function vQueue() {
-  const role = S.session.role, mineSt = role === "director" ? "director" : "officer";
+  const role = S.session.role, mineSt = mineStatus();
   const run = S.cases.filter(c => slaRunning(c)), over = run.filter(c => slaUsed(c) > CONFIG.slaBusinessDays).length;
-  const F = [["mine", "รอฉันดำเนินการ"], ["all", "ทั้งหมด"], ["officer", "รอเจ้าหน้าที่"], ["director", "รอ ผอ."], ["returned", "ส่งกลับ"], ["pay", "รอชำระ"], ["issued", "ออกแล้ว"], ["normal", "ช่องทางปกติ"]];
+  const F = [["mine", "รอฉันดำเนินการ"], ["all", "ทั้งหมด"], ["officer", "รอเจ้าหน้าที่"], ["director", "รอ ผอ."], ["returned", "ส่งกลับ"], ["pay", "รอชำระ"], ["verify", "รอตรวจยอด"], ["issued", "ออกแล้ว"], ["normal", "ช่องทางปกติ"]];
   const f = F.some(x => x[0] === S.filter) ? S.filter : "mine", q = (S.q || "").trim().toLowerCase();
   const rows = S.cases.filter(c => (f === "all" || (f === "mine" ? c.status === mineSt : c.status === f)) && (!q || (c.id + c.company + c.proj.name + c.taxId).toLowerCase().includes(q))).sort((a, b) => a.submittedAt - b.submittedAt);
   const cnt = (s) => S.cases.filter(c => c.status === s).length;
-  return `<section class="hero"><div class="kick">${role === "director" ? "ผู้อำนวยการฝ่ายใบอนุญาต · ผู้อนุมัติ" : "เจ้าหน้าที่ฝ่ายใบอนุญาต · ผู้ตรวจ"}</div>
-    <h1>สวัสดี ${esc(S.session.user.name)}</h1><p>คิวนี้มีเฉพาะคำขอต่ออายุใบอนุญาต IPS พลังงานแสงอาทิตย์ที่ผ่านเกณฑ์ช่องทางอัตโนมัติ ${role === "director" ? "ท่านอนุมัติได้ตามอำนาจที่ได้รับมอบ" : "ตรวจแล้วเสนอ ผอ. ฝ่ายใบอนุญาตอนุมัติ"} โดยไม่ต้องเสนอ กกพ.</p>
+  return `<section class="hero"><div class="kick">${role === "director" ? "ผู้อำนวยการฝ่ายใบอนุญาต · ผู้อนุมัติ" : role === "finance" ? "เจ้าหน้าที่การเงิน · ตรวจสอบยอดชำระ" : "เจ้าหน้าที่ฝ่ายใบอนุญาต · ผู้ตรวจ"}</div>
+    <h1>สวัสดี ${esc(S.session.user.name)}</h1><p>คำขอต่ออายุใบอนุญาต IPS พลังงานแสงอาทิตย์ที่ผ่านเกณฑ์ช่องทางอัตโนมัติ ${role === "director" ? "ท่านอนุมัติได้ตามอำนาจที่ได้รับมอบ" : "ตรวจแล้วเสนอ ผอ. ฝ่ายใบอนุญาตอนุมัติ"} โดยไม่ต้องเสนอ กกพ. · คำขอที่ส่งต่อช่องทางปกติแสดงเพื่อติดตามเท่านั้น</p>
     <div class="hero-meta"><span>รอท่านดำเนินการ ${cnt(mineSt)} เรื่อง</span><span>เป้าหมาย SLA ${CONFIG.slaBusinessDays} วันทำการ</span></div></section>
   <div class="kpis">
     <div class="kpi" style="--c:var(--cy)"><div class="k">รอเจ้าหน้าที่ตรวจ</div><div class="v">${cnt("officer")}<small>เรื่อง</small></div><div class="s">ขั้นที่ 1</div></div>
@@ -1307,9 +1389,9 @@ function vQueue() {
     <div class="pills" style="margin-bottom:12px" role="group" aria-label="กรองสถานะ">${F.map(([k, t]) => `<button class="pill" data-a="filter" data-v="${k}" aria-pressed="${f === k}">${t}</button>`).join("")}</div>
     <div class="tw"><table><thead><tr><th>เลขที่คำขอ</th><th>ผู้ประกอบการ / โครงการ</th><th>ใบอนุญาต</th><th>ข้อสังเกต</th><th>สถานะ</th><th>SLA</th></tr></thead><tbody>
     ${rows.map(c => { const u = slaUsed(c), fl = c.docs.filter(d => d.state === "flag").length; return `<tr class="click" data-a="openCase" data-id="${c.id}" tabindex="0">
-      <td class="num"><b>${c.id}</b><span class="sub">${fmtT(c.submittedAt)}</span></td><td><b>${esc(c.company)}</b><span class="sub">${esc(c.proj.name)}</span></td>
-      <td>${c.lics.map(l => typeBadge(l.type)).join(" ")}<span class="sub">${c.lics.length} ใบ</span></td><td>${fl ? `<span class="bd bd-er">${fl} รายการ</span>` : '<span class="bd bd-ok">ไม่มี</span>'}</td>
-      <td>${stBadge(c.status)}</td><td class="num"><b style="color:${u > CONFIG.slaBusinessDays ? "var(--ertx)" : "inherit"}">${u.toFixed(1)}</b>/${CONFIG.slaBusinessDays} วัน${slaRunning(c) ? "" : '<span class="sub">หยุดนับ</span>'}</td></tr>`; }).join("") || `<tr><td colspan="6" class="empty">ไม่มีคำขอในหมวดนี้</td></tr>`}</tbody></table></div></section>`;
+      <td class="num"><b>${c.id}</b><span class="sub">${fmtT(c.submittedAt)}</span></td><td><b>${esc(c.company)}</b><span class="sub">${esc(c.proj.name)}</span><span class="sub">${esc(c.proj.location)}</span></td>
+      <td>${c.lics.map(l => typeBadge(l.type)).join(" ")}<span class="sub num">${c.lics.map(l => esc(l.no)).join("<br>")}</span><span class="sub num">${c.lics[0].mw.toFixed(2)} MW · ${c.lics.length} ใบ</span></td><td>${c.channel === "normal" ? '<span class="bd bd-gy">-</span>' : fl ? `<span class="bd bd-er">${fl} รายการ</span>` : '<span class="bd bd-ok">ไม่มี</span>'}</td>
+      <td>${stBadge(c.status)}</td><td class="num">${c.channel === "normal" ? '<span class="sub">ตามช่องทางปกติ</span>' : `<b style="color:${u > CONFIG.slaBusinessDays ? "var(--ertx)" : "inherit"}">${u.toFixed(1)}</b>/${CONFIG.slaBusinessDays} วัน${slaRunning(c) ? "" : '<span class="sub">หยุดนับ</span>'}`}</td></tr>`; }).join("") || `<tr><td colspan="6" class="empty">ไม่มีคำขอในหมวดนี้</td></tr>`}</tbody></table></div></section>`;
 }
 function memoText(c) {
   const sc = screenDocs(c.docs), flags = c.docs.filter(d => d.state === "flag");
@@ -1322,7 +1404,7 @@ function memoText(c) {
 2. โครงการ: ${c.proj.name} (${SOLAR[c.proj.solar] || "-"})
 3. ใบอนุญาตที่ขอต่ออายุ:
 ${c.lics.map(l => { const v = newValidity(l); return `   - ${LT(l.type).title} เลขที่ ${l.no} สิ้นอายุ ${fmtDL(l.expiry)} → ต่ออายุถึง ${fmtDL(v[1])}`; }).join("\n")}
-4. การเปลี่ยนแปลง: ไม่มี (ต่ออายุตามรายละเอียดเดิม)
+4. การเปลี่ยนแปลง: ${changeLabel(c.changeType, c.changeDetails)}
 5. เกณฑ์ช่องทางอัตโนมัติ: ผ่านครบทุกข้อทุกใบ
    ตรวจ Plant Layout กับฐานข้อมูลกรมที่ดิน: ${landSummary(c.land)}${c.land && c.land.ways.length ? "\n" + c.land.ways.map(w => "   - " + w.name + " (ผู้ดูแล: " + w.agency + ")").join("\n") : ""}
 6. เอกสาร: ${sc.total} รายการ (ดึงจากระบบ ${sc.sys} · แนบเอง ${sc.file} · ข้อสังเกต ${sc.flag})${flags.length ? "\n   " + flags.map(f => "- " + f.name + ": " + f.flag).join("\n   ") : ""}${c.explain ? "\n   คำชี้แจงผู้ประกอบการ: " + c.explain : ""}
@@ -1339,6 +1421,8 @@ function vCaseStaff(c) {
   if (role === "officer" && c.status === "officer") act = `
     <label class="lb" for="note">ความเห็นเจ้าหน้าที่ <span class="req">*</span></label><textarea class="fld" id="note" placeholder="เช่น ตรวจเอกสารครบถ้วน ถูกต้อง เห็นควรอนุมัติ">${esc(c.note)}</textarea>
     <label class="chk" style="margin:12px 0"><input type="checkbox" id="chkAll"><span>ตรวจเอกสารครบทุกรายการแล้ว</span></label>
+    <details style="margin-bottom:12px"><summary class="lb" style="cursor:pointer">กรณีส่งกลับ: เลือกเอกสารที่ต้องแนบใหม่</summary>
+      <div style="display:grid;gap:6px;margin-top:8px">${c.docs.map(r => `<label class="chk"><input type="checkbox" class="retDoc" value="${esc(r.key)}" ${r.state === "flag" ? "checked" : ""}><span>${esc(r.name)}</span></label>`).join("")}</div></details>
     <div class="err" id="actErr" role="alert"></div>
     <div style="display:grid;gap:8px"><button class="btn btn-pri" data-a="fwd" data-id="${c.id}">ตรวจแล้ว เสนอ ผอ.</button><button class="btn btn-dg" data-a="ret" data-id="${c.id}">ส่งกลับผู้ประกอบการแก้ไข</button></div>`;
   else if (role === "director" && c.status === "director") {
@@ -1347,8 +1431,14 @@ function vCaseStaff(c) {
     <label class="lb" for="note">ความเห็น ผอ.</label><textarea class="fld" id="note" placeholder="ระบุเมื่อส่งกลับเจ้าหน้าที่ (ไม่บังคับเมื่ออนุมัติ)"></textarea>
     <div class="err" id="actErr" role="alert">${same ? "ผู้ตรวจและผู้อนุมัติต้องเป็นคนละคน" : ""}</div>
     <div style="display:grid;gap:8px"><button class="btn btn-ok" data-a="approve" data-id="${c.id}" ${same ? "disabled" : ""}>อนุมัติต่ออายุ ${c.lics.length} ใบ</button><button class="btn btn-dg" data-a="back" data-id="${c.id}">ส่งกลับเจ้าหน้าที่</button></div>`;
+  } else if (role === "finance" && c.status === "verify") {
+    act = `<dl class="kv"><dt>ยอดเรียกเก็บ</dt><dd>${money(feeTotal(c.lics))} บาท</dd><dt>รหัสอ้างอิง</dt><dd class="num">${c.id.replace(/-/g, "")}</dd><dt>หลักฐาน</dt><dd>${esc(c.slip ? c.slip.file : "-")}</dd></dl>
+    <button class="btn btn-gh btn-sm" style="margin:10px 0" data-a="slipView" data-id="${c.id}">${ic("eye", 14)}ดูสลิป</button>
+    <label class="lb" for="note">หมายเหตุ (กรณียอดไม่ถูกต้อง)</label><textarea class="fld" id="note" placeholder="เช่น ยอดโอนไม่ครบ ขาด 5,000 บาท"></textarea>
+    <div class="err" id="actErr" role="alert"></div>
+    <div style="display:grid;gap:8px"><button class="btn btn-ok" data-a="payOk" data-id="${c.id}">ยืนยันยอดชำระ → ออกใบอนุญาต PDF</button><button class="btn btn-dg" data-a="payBad" data-id="${c.id}">ยอดไม่ถูกต้อง ส่งกลับผู้ประกอบการ</button></div>`;
   } else {
-    const msg = { officer: "รอเจ้าหน้าที่ฝ่ายใบอนุญาตตรวจ", director: "รอ ผอ. ฝ่ายใบอนุญาตอนุมัติ", returned: "รอผู้ประกอบการแก้ไขและยื่นใหม่", pay: "อนุมัติแล้ว รอผู้ประกอบการชำระค่าธรรมเนียม", issued: "ออกใบอนุญาตแล้ว" }[c.status];
+    const msg = { verify: "ผู้ประกอบการแนบสลิปแล้ว รอเจ้าหน้าที่การเงินตรวจยอด", normal: "ส่งต่อช่องทางปกติ", officer: "รอเจ้าหน้าที่ฝ่ายใบอนุญาตตรวจ", director: "รอ ผอ. ฝ่ายใบอนุญาตอนุมัติ", returned: "รอผู้ประกอบการแก้ไขและยื่นใหม่", pay: "อนุมัติแล้ว รอผู้ประกอบการชำระค่าธรรมเนียม", issued: "ออกใบอนุญาตแล้ว" }[c.status];
     act = `<div class="alert in" style="margin:0"><div><b>${msg}</b>ท่านไม่มีงานต้องดำเนินการในขั้นนี้</div></div>${c.status === "issued" ? issuedBox(c) : ""}`;
   }
   if (c.channel === "normal") return `<button class="btn btn-gh btn-sm" style="margin-bottom:12px" data-a="nav" data-v="queue">${ic("chev", 15)}กลับคิวคำขอ</button>
@@ -1359,19 +1449,103 @@ function vCaseStaff(c) {
   return `<button class="btn btn-gh btn-sm" style="margin-bottom:12px" data-a="nav" data-v="queue">${ic("chev", 15)}กลับคิวคำขอ</button>
   <section class="card"><div class="ch"><div><div class="cs">คำขอเลขที่ ${c.id} · ยื่นเมื่อ ${fmtT(c.submittedAt)}</div><h2 class="ct" style="font-size:20px">${esc(c.company)}</h2><div class="cs">${esc(c.proj.name)} · ${c.lics.length} ใบอนุญาต</div></div><div class="toolbar">${c.lics.map(l => typeBadge(l.type)).join("")}${stBadge(c.status)}</div></div>${trackHtml(c)}</section>
   <div class="grid2"><div>
-    <section class="card"><div class="ch"><div><h2 class="ct">เกณฑ์ช่องทางอัตโนมัติ</h2><div class="cs">ระบบตรวจ ณ วันที่ยื่น</div></div></div>${gateMatrix(c.lics, l => c.gates[l.licId])}</section>
+    <section class="card"><div class="ch"><div><h2 class="ct">เกณฑ์ช่องทางอัตโนมัติ</h2><div class="cs">ข้อ 1–7 ตรวจ ณ วันที่ยื่น · ข้อ 8–10 แสดงสถานะปัจจุบันของคำขอ</div></div></div>${gateMatrix(c.lics, l => c.gates[l.licId].concat(caseChecks(c)))}</section>
     <section class="card"><div class="ch"><h2 class="ct">รายละเอียดคำขอ</h2></div>${infoKv(c)}</section>
     <section class="card">${dirCard(c.taxId)}</section>
     <section class="card">${landCard(c.land, false, c.docs)}</section>
-    <section class="card"><div class="ch"><h2 class="ct">เอกสาร (${c.docs.length} รายการ)</h2></div>${docsViewTable(c)}
-      ${c.explain ? `<div class="alert wn"><div><b>คำชี้แจงจากผู้ประกอบการ</b>${esc(c.explain)}</div></div>` : ""}</section>
+    <section class="card"><div class="ch"><div><h2 class="ct">สรุปจากระบบ/AI (จำลอง)</h2><div class="cs">เจ้าหน้าที่สอบทาน (Review) จากข้อมูลที่ระบบเตรียมไว้ ไม่ต้องเริ่มตรวจเอง</div></div></div>${aiSummary(c)}</section>
+      <section class="card"><div class="ch"><h2 class="ct">เอกสาร (${c.docs.length} รายการ)</h2></div>${docsViewTable(c)}
+        ${c.explain ? `<div class="alert wn"><div><b>คำชี้แจงจากผู้ประกอบการ</b>${esc(c.explain)}</div></div>` : ""}</section>
     <section class="card"><div class="ch"><div><h2 class="ct">บันทึกเสนอ ผอ. (สร้างอัตโนมัติ)</h2></div><button class="btn btn-gh btn-sm" data-a="copyMemo" data-id="${c.id}">${ic("copy", 15)}คัดลอก</button></div><div class="memo">${esc(memoText(c))}</div></section>
   </div>
   <div class="act-panel">
     <section class="card">${slaCard(c)}</section>
     <section class="card"><div class="ch"><h2 class="ct">การดำเนินการ</h2></div>${act}</section>
     <section class="card"><div class="ch"><h2 class="ct">ประวัติการดำเนินการ</h2></div>${timeline(c)}</section>
-  </div></div>`;
+      <section class="card"><div class="ch"><div><h2 class="ct">Event log (QW4)</h2><div class="cs">${c.audit.length} เหตุการณ์ · รูปแบบตัวอย่าง รอยืนยันกับ QW4</div></div><button class="btn btn-gh btn-sm" data-a="csvCase" data-id="${c.id}">ดาวน์โหลด CSV</button></div>
+        ${c.decNo ? `<button class="btn btn-gh btn-sm" data-a="doc" data-k="decision" data-id="${c.id}">หนังสือแจ้งผล ${esc(c.decNo)}</button> ` : ""}${c.corr ? `<button class="btn btn-gh btn-sm" data-a="doc" data-k="correction" data-id="${c.id}">หนังสือขอแก้ไข ${esc(c.corr.no)}</button>` : ""}</section>
+    </div></div>`;
+}
+function aiSummary(c) {
+  const sc = screenDocs(c.docs), co = DBD[c.taxId];
+  const ref = c.lics.map(l => S.licenses.find(x => x.id === l.licId) || l);
+  const fee = ref.every(l => l.feesClear !== false) ? "ชำระครบ 5 ปี ไม่มีหนี้ค้าง" : ref.some(l => l.feeProof) ? "ปีล่าสุดยืนยันด้วยใบเสร็จที่ผู้ประกอบการแนบ — ควรตรวจกับระบบบัญชี" : "พบค้างชำระ";
+  const row = (k, v, ok) => `<li><b>${k}</b><span>${ok === false ? '<span class="bd bd-er">ตรวจ</span> ' : ok ? '<span class="bd bd-ok">ผ่าน</span> ' : ""}${esc(v)}</span></li>`;
+  return `<ul class="ai">${row("เอกสาร", `${sc.total} รายการ · ดึงจากระบบ ${sc.sys} · แนบเอง ${sc.file} · ยกเว้น ${sc.ex} · ข้อสังเกต ${sc.flag}`, !sc.flag)}
+    ${row("กำลังผลิต", c.lics.map(l => `${LT(l.type).label} ${l.mw.toFixed(2)} MW`).join(" · ") + " · ตรงกับฐานข้อมูลใบอนุญาตเดิม", true)}
+    ${row("ค่าธรรมเนียมรายปี 5 ปี", fee, ref.every(l => l.feesClear !== false))}
+    ${row("กรรมการ (DBD)", co ? `สัญชาติไทย ${thaiDirs(co)} จาก ${co.directors.length} คน` : "ผ่าน ณ วันที่ยื่น", true)}
+    ${row("ทางสาธารณะ (กรมที่ดิน)", landSummary(c.land), !(c.land && c.land.ways.length))}
+    ${row("การเปลี่ยนแปลง", changeLabel(c.changeType, c.changeDetails), !isMaterial(c.changeType))}</ul>`;
+}
+function vExpiring() {
+  const all = S.licenses.filter(l => daysLeft(l) <= CONFIG.maxAdvanceDays).sort((a, b) => a.expiry - b.expiry);
+  const F = [["all", "ทั้งหมด"], ["7", "≤ 7 วัน"], ["30", "≤ 30 วัน"], ["60", "≤ 60 วัน"], ["exp", "สิ้นอายุแล้ว"], ["open", "ยังไม่ยื่น"]];
+  const f = S.xf, rows = all.filter(l => { const d = daysLeft(l); return f === "all" || (f === "exp" ? d < 0 : f === "open" ? !openCaseOf(l.id) : d >= 0 && d <= +f); });
+  const n = (fn) => all.filter(fn).length, renewed = S.licenses.filter(l => l.renewedAt);
+  return `<section class="hero"><div class="kick">ข้อมูลหลังบ้าน (Data Silo · จำลอง)</div><h1>ใบอนุญาตใกล้หมดอายุ</h1><p>ระบบแจ้งเตือนผู้ประกอบการอัตโนมัติเมื่อเหลือ ${CONFIG.notifyDays.join(" / ")} วัน แทนการส่งหนังสือจากสำนักงานประจำเขต · ใบอนุญาตที่ต่ออายุแล้วจะไม่ถูกแจ้งเตือนรอบเดิม</p></section>
+  <div class="kpis">
+    <div class="kpi" style="--c:var(--rd)"><div class="k">เหลือ ≤ 7 วัน</div><div class="v">${n(l => daysLeft(l) >= 0 && daysLeft(l) <= 7)}<small>ใบ</small></div></div>
+    <div class="kpi" style="--c:var(--or)"><div class="k">เหลือ ≤ 30 วัน</div><div class="v">${n(l => daysLeft(l) >= 0 && daysLeft(l) <= 30)}<small>ใบ</small></div></div>
+    <div class="kpi" style="--c:var(--am)"><div class="k">ยังไม่ยื่นคำขอ</div><div class="v">${n(l => !openCaseOf(l.id))}<small>ใบ</small></div></div>
+    <div class="kpi" style="--c:var(--gy)"><div class="k">สิ้นอายุแล้ว</div><div class="v">${n(l => daysLeft(l) < 0)}<small>ใบ</small></div></div>
+  </div>
+  <section class="card"><div class="ch"><div><h2 class="ct">รายการใบอนุญาตภายใน ${CONFIG.maxAdvanceDays} วัน</h2><div class="cs">เรียงจากสิ้นอายุเร็วที่สุด · รอบแจ้งเตือน “ส่งแล้ว” คือถึงกำหนดและระบบส่งให้แล้ว (จำลอง)</div></div>
+    <div class="pills" role="group" aria-label="กรอง">${F.map(([k, t]) => `<button class="pill" data-a="xf" data-v="${k}" aria-pressed="${f === k}">${t}</button>`).join("")}</div></div>
+    <div class="tw"><table><thead><tr><th>ผู้ประกอบการ / โครงการ</th><th>ใบอนุญาต</th><th class="num">MW</th><th>สิ้นอายุ</th><th>รอบแจ้งเตือน ${CONFIG.notifyDays.join("/")} วัน</th><th>สถานะ</th></tr></thead><tbody>
+    ${rows.map(l => { const d = daysLeft(l), u = urgency(d); return `<tr><td><b>${esc((DBD[l.taxId] || {}).name || l.taxId)}</b><span class="sub">${esc(projOf(l).name)}</span><span class="sub">${esc(l.location)}</span></td>
+      <td>${typeBadge(l.type)}<span class="sub num">${esc(l.no)}</span></td><td class="num">${l.mw.toFixed(2)}</td>
+      <td>${fmtD(l.expiry)}<span class="sub"><span class="days" style="--c:${u.c}"><i></i>${d < 0 ? "เกิน " + (-d) : d} วัน</span></span></td><td>${roundChips(l)}</td><td>${nStatus(l)}</td></tr>`; }).join("") || `<tr><td colspan="6" class="empty">ไม่มีรายการ</td></tr>`}</tbody></table></div></section>
+  <section class="card"><div class="ch"><div><h2 class="ct">ต่ออายุแล้วในรอบสาธิตนี้ (ไม่แจ้งเตือนรอบเดิม)</h2><div class="cs">ตรวจเกณฑ์การยอมรับข้อ 1: ระบบต้องไม่แจ้งใบอนุญาตที่ต่ออายุแล้ว</div></div></div>
+    ${renewed.length ? `<div class="tw"><table><thead><tr><th>ใบอนุญาต</th><th>สิ้นอายุเดิม</th><th>สิ้นอายุใหม่</th><th>รอบแจ้งเตือนถัดไป</th></tr></thead><tbody>${renewed.map(l => `<tr><td>${typeBadge(l.type)}<span class="sub num">${esc(l.no)}</span></td><td>${fmtD(l.prevExpiry)}</td><td>${fmtD(l.expiry)}</td><td>${roundChips(l)}</td></tr>`).join("")}</tbody></table></div>`
+      : `<div class="empty">ยังไม่มี · ลองสาธิตยื่นคำขอจนออกใบอนุญาต แล้วกลับมาที่หน้านี้</div>`}</section>`;
+}
+function vImpact() {
+  const auto = S.cases.filter(c => c.channel !== "normal"), normal = S.cases.filter(c => c.channel === "normal");
+  const before = S.cases.filter(c => c.lics.every(l => new Date(c.submittedAt) <= new Date(l.expiry)));
+  const issued = S.cases.filter(c => c.status === "issued" && c.issuedAt);
+  const lead = issued.length ? issued.reduce((s, c) => s + businessDays(new Date(c.submittedAt), new Date(c.issuedAt)), 0) / issued.length : null;
+  const expired = S.licenses.filter(l => daysLeft(l) < 0 && !openCaseOf(l.id));
+  const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "-";
+  const K = [
+    ["จำนวนใบอนุญาตที่หมดอายุก่อนผู้ประกอบการยื่นต่ออายุ", "100", "0", `${expired.length} ใบ`, "นับใบอนุญาตในข้อมูลทดสอบที่สิ้นอายุแล้วและยังไม่มีคำขอ"],
+    ["สัดส่วนคำขอต่ออายุที่จบได้โดยไม่ต้องเข้าวาระ", "0", "ทั้งหมด (ที่เข้าหลักเกณฑ์)", `${pct(auto.length, auto.length)} ของคำขอที่เข้าเกณฑ์ (${auto.length} เรื่อง) · ส่งช่องทางปกติ ${normal.length} เรื่อง`, "นับคำขอช่องทางอัตโนมัติที่ผ่านเกณฑ์ / คำขอที่เข้าเกณฑ์ทั้งหมด"],
+    ["สัดส่วนใบอนุญาตที่ผู้ประกอบการยื่นต่ออายุก่อนหมดอายุ", "95%", "100%", `${pct(before.length, S.cases.length)} (${before.length}/${S.cases.length} คำขอ)`, "เทียบวันที่ยื่นกับวันสิ้นอายุของทุกใบในคำขอ"],
+    ["ระยะเวลาตั้งแต่ยื่นต่ออายุจนได้ใบอนุญาต", "120 วันทำการ", `${CONFIG.slaBusinessDays} วันทำการ`, lead == null ? "ยังไม่มีคำขอที่ออกใบอนุญาต" : `เฉลี่ย ${lead.toFixed(1)} วันทำการ (${issued.length} คำขอ)`, "บันทึกวันที่ยื่นและวันที่ออกใบอนุญาตจาก event log"]
+  ];
+  return `<section class="hero"><div class="kick">Prototype Brief ส่วนที่ 2</div><h1>ตัวชี้วัด (Impact) และ Event log</h1><p>ค่าจากการทดสอบคำนวณจากข้อมูลจำลองในรอบสาธิตนี้ ใช้แสดงวิธีวัด ไม่ใช่ผลจริงของสำนักงาน</p></section>
+  <section class="card"><div class="ch"><h2 class="ct">ตัวชี้วัด</h2></div><div class="tw"><table><thead><tr><th>ตัวชี้วัด</th><th>ค่าปัจจุบัน (Brief)</th><th>ค่าที่คาดหวัง</th><th>ค่าจากการทดสอบ prototype</th><th>วิธีวัด</th></tr></thead><tbody>
+    ${K.map(k => `<tr><td><b>${k[0]}</b></td><td>${k[1]}</td><td>${k[2]}</td><td><b>${esc(k[3])}</b></td><td><span class="sub">${k[4]}</span></td></tr>`).join("")}</tbody></table></div></section>
+  <section class="card"><div class="ch"><div><h2 class="ct">Event log ทุกคำขอ (QW4)</h2><div class="cs">${S.cases.reduce((s, c) => s + c.audit.length, 0)} เหตุการณ์ · คอลัมน์: event_id, case_id, timestamp, actor, activity, channel, current_status · รูปแบบตัวอย่าง รอยืนยันกับทีม QW4</div></div><button class="btn btn-pri btn-sm" data-a="csvAll">ดาวน์โหลด CSV ทั้งหมด</button></div>
+    <div class="tw" style="max-height:420px"><table><thead><tr><th>event_id</th><th>เวลา</th><th>ผู้ดำเนินการ</th><th>กิจกรรม</th></tr></thead><tbody>
+    ${S.cases.flatMap(eventRows).sort((a, b) => b.timestamp.localeCompare(a.timestamp)).slice(0, 60).map(e => `<tr><td class="num">${e.event_id}</td><td>${fmtT(e.timestamp)}</td><td>${esc(e.actor)}</td><td>${esc(e.activity)}</td></tr>`).join("")}</tbody></table></div></section>`;
+}
+function acceptResults() {
+  const lv = new Set(notifsFrom(S.licenses).map(n => n.lv)), renewed = S.licenses.filter(l => l.renewedAt);
+  const renewedNotified = renewed.filter(l => notifsFrom(S.licenses).some(n => n.l.id === l.id));
+  const ac1 = ["d60", "d30", "d7"].every(x => lv.has(x)) && !renewedNotified.length;
+  const base = ["L2", "L3", "L4"].map(id => licSnap(S.licenses.find(l => l.id === id))), land = { status: "done", ways: [] };
+  const tests = ["decl", "cop", "fee:L3"].map(k => { const bl = blockers(buildDocRows(base, "none", { [k]: { state: "redo" } }, null, "0107558000123", land)).map(r => r.key); return { k, ok: bl.length === 1 && bl[0] === k, got: bl }; });
+  const ac2 = tests.every(t => t.ok);
+  const iss = S.cases.filter(c => c.status === "issued");
+  const chk3 = iss.map(c => ({ id: c.id, ok: c.lics.every(l => l.newNo && l.newStart > new Date(l.expiry) && l.plant && l.mw > 0) && !!c.director && !!c.slip }));
+  const ac3 = chk3.length > 0 && chk3.every(x => x.ok);
+  const chk4 = Object.keys(DBD).map(t => { const back = S.licenses.filter(l => l.taxId === t && daysLeft(l) <= CONFIG.maxAdvanceDays).map(l => l.id).sort().join(), front = notifsFrom(S.licenses.filter(l => l.taxId === t)).map(n => n.l.id).sort().join(); return { t, ok: back === front, n: back ? back.split(",").length : 0 }; });
+  const ac4 = chk4.every(x => x.ok);
+  return [
+    { t: "ระบบแจ้งเตือนครบทั้ง 60 / 30 / 7 วันจากข้อมูลทดสอบ และไม่แจ้งใบอนุญาตที่ต่ออายุแล้ว", ok: ac1, d: [`พบรอบแจ้งเตือน: ${["d60", "d30", "d7"].map(x => (lv.has(x) ? "✓ " : "✗ ") + x.slice(1) + " วัน").join(" · ")}`, `ใบอนุญาตที่ต่ออายุแล้ว ${renewed.length} ใบ · ถูกแจ้งเตือน ${renewedNotified.length} ใบ`], a: "nav", v: "expiring", b: "เปิดหน้าใบอนุญาตใกล้หมดอายุ" },
+    { t: "ผู้ประกอบการยื่นต่ออายุพร้อมเอกสาร 4 รายการ ระบบแจ้งรายการที่ขาดได้ถูกต้อง", ok: ac2, d: tests.map((x, i) => `เคสทดสอบ ${i + 1}: ขาด “${x.k}” → ระบบแจ้ง ${x.got.join(", ") || "-"} ${x.ok ? "✓" : "✗"}`), a: "demoFlag", b: "สาธิตเคสเอกสารไม่ถูกต้อง" },
+    { t: "เมื่อ ผอ. อนุมัติและผู้ประกอบการอัปโหลดสลิป ระบบออกใบอนุญาต PDF ที่ข้อมูลตรงกับคำขอ", ok: ac3, d: chk3.length ? chk3.map(x => `${x.id}: ${x.ok ? "ข้อมูลตรง · มีผู้อนุมัติและสลิป ✓" : "ไม่ครบ ✗"}`) : ["ยังไม่มีคำขอที่ออกใบอนุญาต"], a: "demoLic", b: "เปิดตัวอย่างใบอนุญาต" },
+    { t: "หน้าจอผู้ประกอบการแสดงใบอนุญาตใกล้หมดอายุถูกต้อง 100% (เทียบข้อมูลหลังบ้าน)", ok: ac4, d: chk4.map(x => `${(DBD[x.t] || {}).name}: ${x.n} ใบ ${x.ok ? "ตรงกัน ✓" : "ไม่ตรง ✗"}`), a: "qOp", b: "เปิดหน้าจอผู้ประกอบการ" }
+  ];
+}
+function vAccept() {
+  const R = acceptResults(), pass = R.filter(r => r.ok).length;
+  return `<section class="hero"><div class="kick">Prototype Brief ส่วนที่ 8</div><h1>เกณฑ์การยอมรับ (Acceptance criteria)</h1><p>ระบบตรวจอัตโนมัติจากข้อมูลจำลองทุกครั้งที่เปิดหน้านี้ · ผ่าน ${pass}/${R.length} ข้อ</p>
+    <div class="hero-meta"><span>ลำดับสาธิต: 1) หน้าจอผู้ประกอบการเทียบข้อมูลหลังบ้าน 2) ยื่นคำขอที่เอกสารไม่ครบ 3) เจ้าหน้าที่ตรวจ → ผอ. อนุมัติ → แนบสลิป → การเงินยืนยัน → ใบอนุญาต PDF</span></div></section>
+  <section class="card">${R.map((r, i) => `<div class="ac"><span class="no">${i + 1}</span><div><b>${r.t}</b><ul>${r.d.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
+    <div class="toolbar"><span class="bd ${r.ok ? "bd-ok" : "bd-er"}">${r.ok ? "ผ่าน" : "ยังไม่ผ่าน"}</span><button class="btn btn-gh btn-sm" data-a="${r.a}" ${r.v ? `data-v="${r.v}"` : ""}>${r.b}</button></div></div>`).join("")}
+    <div class="src-note">การตรวจนี้ยืนยันตรรกะของต้นแบบกับข้อมูลจำลองเท่านั้น ไม่ใช่การทดสอบกับข้อมูลจริงของสำนักงาน</div></section>`;
 }
 function vCriteria() {
   return `<section class="hero"><div class="kick">หลักเกณฑ์</div><h1>ช่องทางต่ออายุอัตโนมัติ (IPS · โซลาร์)</h1><p>คำขอที่ผ่านเกณฑ์ครบทุกข้อ เจ้าหน้าที่ฝ่ายใบอนุญาตตรวจ และ ผอ. ฝ่ายใบอนุญาตอนุมัติตาม${esc(CONFIG.delegationRef)} โดยไม่ต้องเสนอ กกพ.</p><div class="hero-meta"><span>${Object.values(CONFIG.licenseTypes).map(x => x.label).join(" · ")}</span><span>ยื่นรวมหลายใบในโครงการเดียวกันได้</span></div></section>
@@ -1381,21 +1555,23 @@ function vCriteria() {
       <div><b>3. พลังงานแสงอาทิตย์ (โซลาร์) เท่านั้น</b><span>Solar Rooftop · Solar Farm · Solar Floating</span></div>
       <div><b>4. ใบอนุญาตเดิมยังไม่สิ้นอายุ</b><span>หากสิ้นอายุแล้วต้องติดต่อสำนักงาน</span></div>
       <div><b>5. ยื่นภายใน ${CONFIG.maxAdvanceDays} วันก่อนสิ้นอายุ</b><span>ระบบเปิดให้เลือกยื่นเมื่อถึงกำหนด</span></div>
-      <div><b>6. ไม่มีค่าธรรมเนียมค้างชำระ</b><span>ตรวจจากระบบการเงินของสำนักงาน</span></div>
+      <div><b>6. ไม่มีค่าธรรมเนียมค้างชำระ</b><span>ตรวจประวัติค่าธรรมเนียมรายปีย้อนหลัง 5 ปีจากระบบการเงิน · ข้อยกเว้น: เพิ่งชำระและระบบบัญชียังไม่อัปเดต ให้แนบใบเสร็จยืนยันแทน</span></div>
       <div><b>7. ไม่มีคำสั่งหรือข้อร้องเรียนค้าง</b><span>ตรวจจากระบบกำกับและระบบร้องเรียน</span></div>
-      <div><b>8. ไม่มีการเปลี่ยนแปลงรายละเอียด</b><span>ลดลง/เท่าเดิม → ช่องทางปกติ · เพิ่มกำลังผลิต/ขยายขอบเขต → ช่องทางปกติและเสนอ กกพ. พิจารณา (มีปุ่มจำลองช่องทางปกติ)</span></div>
+      <div><b>8. ไม่มีการเปลี่ยนแปลงสาระสำคัญ</b><span>ข้อมูลทั่วไป (ผู้ติดต่อ ผู้รับมอบอำนาจ) เปลี่ยนได้ในช่องทางอัตโนมัติ · ลดลง/เท่าเดิม → ช่องทางปกติ · เพิ่มกำลังผลิต/ขยายขอบเขต → ช่องทางปกติและเสนอ กกพ. พิจารณา (มีปุ่มจำลองช่องทางปกติ)</span></div>
       <div><b>9. Plant Layout ตรวจกับฐานข้อมูลกรมที่ดินแล้ว</b><span>ถ้าพบทาง/ที่สาธารณประโยชน์ใน Plant Layout ต้องมีหนังสืออนุญาต/อนุมัติจากหน่วยงานผู้ดูแล</span></div>
-      <div><b>10. เอกสารครบและถูกต้องทุกรายการ</b><span>ถ้ามีเอกสารขาดหรือไม่ถูกต้องแม้รายการเดียว ระบบจะไม่ให้กดยื่นคำขอ</span></div>
+      <div><b>10. เอกสารครบและถูกต้องทุกรายการ</b><span>Checklist หลัก: ใบเสร็จค่าธรรมเนียมรายปีและกองทุน · Self-declaration · CoP Monitoring · SLD/Layout ที่วิศวกรรับรอง (ยื่นหลายประเภทตรวจรวมกัน · โครงการที่ได้รับยกเว้นตามประกาศ กกพ. ไม่ต้องแนบ) · ถ้ามีเอกสารขาดหรือไม่ถูกต้องแม้รายการเดียว ระบบจะไม่ให้กดยื่นคำขอ</span></div>
 <div><b>การยื่นรวมหลายใบ</b><span>ต้องเป็นใบอนุญาตในโครงการเดียวกัน และผ่านเกณฑ์ครบทุกใบ</span></div></div>
     <div class="alert wn"><div><b>ค่าที่ต้องยืนยันก่อนใช้งานจริง</b>กรอบเวลา ${CONFIG.maxAdvanceDays} วัน · ค่าธรรมเนียม · อายุใบอนุญาต · รายการเอกสาร · เลขที่${esc(CONFIG.delegationRef)} — เป็นค่าตัวอย่าง แก้ได้ที่ CONFIG และ SPECS</div></div></section>`;
 }
 function vGuide() {
-  const st = [["เลือกใบอนุญาต", "ติ๊กเลือกหลายใบในโครงการเดียวกัน หรือกด “ยื่นใบนี้” สำหรับใบเดียว"], ["ตรวจสิทธิ์อัตโนมัติ", "ระบบตรวจ 8 เกณฑ์ของทุกใบจากฐานข้อมูลให้ทันที รวมถึงกรรมการสัญชาติไทยจาก DBD"], ["ตรวจเอกสาร", "ระบบดึงเอกสารมาให้ก่อน เอกสารที่ใช้ร่วมกันแสดงครั้งเดียว กดดูได้ทุกรายการ และแนบไฟล์ใหม่แทนได้"], ["ยื่นและติดตาม", "เจ้าหน้าที่ตรวจ → ผอ. อนุมัติ → ชำระค่าธรรมเนียมครั้งเดียว → รับใบอนุญาตครบทุกใบ"]];
+  const st = [["เลือกใบอนุญาต", "ติ๊กเลือกหลายใบในโครงการเดียวกัน หรือกด “ยื่นใบนี้” สำหรับใบเดียว"], ["ตรวจสิทธิ์อัตโนมัติ", "ระบบตรวจเกณฑ์ข้อ 1–7 ของทุกใบจากฐานข้อมูลทันที (รวมกรรมการสัญชาติไทยจาก DBD) ข้อ 8–10 ตรวจระหว่างกรอกคำขอ รวม 10 เกณฑ์"], ["ตรวจเอกสาร", "ระบบดึงเอกสารมาให้ก่อน เอกสารที่ใช้ร่วมกันแสดงครั้งเดียว กดดูได้ทุกรายการ และแนบไฟล์ใหม่แทนได้"], ["ยื่นและติดตาม", "เจ้าหน้าที่ตรวจ → ผอ. อนุมัติ → ระบบออกหนังสือแจ้งผลและ QR → แนบสลิป → การเงินยืนยันยอด → ดาวน์โหลดใบอนุญาต PDF"]];
   return `<section class="card"><div class="ch"><h2 class="ct">ขั้นตอนการยื่นต่ออายุ</h2></div><div class="gate">${st.map((s, i) => `<div class="gate-row ok"><div class="ic" style="background:var(--inbg);color:var(--intx);font-weight:800">${i + 1}</div><div><b>${s[0]}</b><span>${s[1]}</span></div></div>`).join("")}</div></section>
   <section class="card"><div class="ch"><h2 class="ct">คำถามที่พบบ่อย</h2></div><dl class="kv" style="grid-template-columns:1fr">
     <dt><b style="color:var(--tx)">ถ้าเอกสารที่ระบบดึงมาไม่ถูกต้อง</b></dt><dd style="font-weight:400">กด “แนบไฟล์ใหม่” ในแถวนั้น ไฟล์ของท่านจะใช้แทนไฟล์จากระบบ และกด “ใช้ไฟล์จากระบบ” เพื่อย้อนกลับได้</dd>
     <dt><b style="color:var(--tx)">ถ้าระบบพบทางสาธารณะใน Plant Layout</b></dt><dd style="font-weight:400">ระบบเพิ่มรายการ “หนังสืออนุญาต/อนุมัติ” ให้อัตโนมัติ ถ้าเคยยื่นไว้ระบบจะดึงมาให้ ถ้ายังไม่มีต้องแนบหนังสือจากหน่วยงานผู้ดูแลทางนั้น</dd>
     <dt><b style="color:var(--tx)">ต้องแนบหนังสือรับรองการจดทะเบียนนิติบุคคลไหม</b></dt><dd style="font-weight:400">ไม่ต้อง ระบบดึงข้อมูลนิติบุคคลและรายชื่อกรรมการจากกรมพัฒนาธุรกิจการค้าให้อัตโนมัติ</dd>
+    <dt><b style="color:var(--tx)">ระบบแสดงค่าธรรมเนียมค้าง แต่เพิ่งชำระไปแล้ว</b></dt><dd style="font-weight:400">กด “ค้างค่าธรรมเนียม · แนบใบเสร็จ” ที่หน้าใบอนุญาตของฉัน แล้วแนบใบเสร็จ ระบบจะใช้ใบเสร็จนั้นยืนยันแทนจนกว่าระบบบัญชีจะอัปเดต</dd>
+    <dt><b style="color:var(--tx)">ถูกส่งกลับให้แก้ไข นับเวลาอย่างไร</b></dt><dd style="font-weight:400">ระบบออกหนังสือขอให้แก้ไขและหยุดนับเวลาทันที เมื่อท่านยื่นเอกสารแก้ไข ระบบนับต่อและส่งคิวกลับให้เจ้าหน้าที่อัตโนมัติ</dd>
     <dt><b style="color:var(--tx)">ยื่นรวมต่างโครงการได้ไหม</b></dt><dd style="font-weight:400">ไม่ได้ ยื่นรวมได้เฉพาะใบอนุญาตในโครงการเดียวกัน</dd>
     <dt><b style="color:var(--tx)">ใบอนุญาตใหม่เริ่มมีผลวันไหน</b></dt><dd style="font-weight:400">วันถัดจากวันที่ใบอนุญาตเดิมแต่ละใบสิ้นอายุ</dd></dl></section>`;
 }
@@ -1455,8 +1631,36 @@ function receiptDoc(c) {
       <tr><td>ช่องทางชำระ</td><td>Thai QR Payment</td></tr><tr><td>รวมเป็นเงิน</td><td><b>${money(feeTotal(c.lics))} บาท</b></td></tr></table>
     <div class="ft">ค่าธรรมเนียมในต้นแบบเป็นค่าสมมติ ต้องตรวจกับระเบียบก่อนใช้งานจริง</div></div>`;
 }
+function decisionDoc(c) {
+  const dir = c.director || { name: "-" };
+  return `<div class="a4"><div class="wm">ตัวอย่าง · ไม่ใช่เอกสารจริง</div>
+    <div class="hd"><h3>หนังสือแจ้งผลการพิจารณาคำขอต่ออายุใบอนุญาต</h3><p>สำนักงานคณะกรรมการกำกับกิจการพลังงาน (สำนักงาน กกพ.)</p></div>
+    <div class="no"><span>ที่ <b>${esc(c.decNo)}</b></span><span>วันที่ ${fmtDL(c.decAt)}</span></div>
+    <p style="margin:0 0 6px"><b>เรื่อง</b> แจ้งผลการพิจารณาคำขอต่ออายุใบอนุญาต (ช่องทางอัตโนมัติ)<br><b>เรียน</b> กรรมการผู้มีอำนาจ ${esc(c.company)}</p>
+    <p style="text-indent:2.5em;margin:0 0 6px">ตามที่ท่านยื่นคำขอเลขที่ ${c.id} ผ่านระบบ ERC 1-Channel เมื่อ ${fmtDL(c.submittedAt)} สำนักงานได้พิจารณาแล้ว ผู้อำนวยการฝ่ายใบอนุญาตอนุมัติให้ต่ออายุใบอนุญาตตาม${esc(CONFIG.delegationRef)} ดังนี้</p>
+    <table>${c.lics.map(l => `<tr><td>${esc(LT(l.type).title)}</td><td>${esc(l.no)} · ค่าธรรมเนียม ${money(LT(l.type).fee)} บาท</td></tr>`).join("")}<tr><td>รวมค่าธรรมเนียม</td><td><b>${money(feeTotal(c.lics))} บาท</b> · ชำระผ่าน QR ในระบบ ERC 1-Channel แล้วแนบสลิป</td></tr></table>
+    <div class="sig"><div style="text-align:center">${fakeQR(96)}</div><div class="sg">ขอแสดงความนับถือ<br><br>(${esc(dir.name)})<br>ผู้อำนวยการฝ่ายใบอนุญาต</div></div>
+    <div class="ft">ระบบสร้างอัตโนมัติแทนการพิมพ์หนังสือแจ้งมติ · ต้นแบบเพื่อการสาธิต</div></div>`;
+}
+function correctionDoc(c) {
+  const k = c.corr;
+  return `<div class="a4"><div class="wm">ตัวอย่าง · ไม่ใช่เอกสารจริง</div>
+    <div class="hd"><h3>หนังสือขอให้แก้ไขเอกสารประกอบคำขอ</h3><p>สำนักงานคณะกรรมการกำกับกิจการพลังงาน (สำนักงาน กกพ.)</p></div>
+    <div class="no"><span>ที่ <b>${esc(k.no)}</b></span><span>วันที่ ${fmtDL(k.at)}</span></div>
+    <p style="margin:0 0 6px"><b>เรื่อง</b> ขอให้แก้ไขเอกสารประกอบคำขอต่ออายุใบอนุญาต คำขอเลขที่ ${c.id}<br><b>เรียน</b> กรรมการผู้มีอำนาจ ${esc(c.company)}</p>
+    <p style="text-indent:2.5em;margin:0 0 6px">สำนักงานตรวจสอบแล้ว ขอให้ท่านแก้ไขและแนบเอกสารต่อไปนี้ผ่านระบบ ERC 1-Channel</p>
+    <table>${k.items.map((n, i) => `<tr><td>รายการที่ ${i + 1}</td><td>${esc(n)}</td></tr>`).join("")}<tr><td>ความเห็นเจ้าหน้าที่</td><td>${esc(k.note)}</td></tr></table>
+    <p style="text-indent:2.5em;margin:6px 0">ระหว่างรอเอกสาร ระบบหยุดนับระยะเวลาการพิจารณาชั่วคราว และจะนับต่ออัตโนมัติเมื่อท่านยื่นเอกสารแก้ไขในระบบ</p>
+    <div class="sg" style="margin-top:20px">(${esc(k.by)})<br>เจ้าหน้าที่ฝ่ายใบอนุญาต</div>
+    <div class="ft">ระบบสร้างและแจ้งทางอีเมลและ Portal อัตโนมัติ (จำลอง) · ต้นแบบเพื่อการสาธิต</div></div>`;
+}
 function showDoc(kind, id, i) {
-  const c = S.cases.find(x => x.id === id); if (!c || c.status !== "issued") return;
+  const c = S.cases.find(x => x.id === id); if (!c) return;
+  if (kind === "decision" || kind === "correction") {
+    if (kind === "decision" ? !c.decNo : !c.corr) return;
+    return openModal(mHead(kind === "decision" ? "หนังสือแจ้งผลการพิจารณา" : "หนังสือขอให้แก้ไขเอกสาร") + `<div class="mb"><div class="print-area">${kind === "decision" ? decisionDoc(c) : correctionDoc(c)}</div></div><div class="mf"><button class="btn btn-pri" data-a="print">${ic("print")}พิมพ์ / บันทึก PDF</button></div>`);
+  }
+  if (c.status !== "issued") return;
   i = Math.max(0, Math.min(c.lics.length - 1, +i || 0));
   const tabs = c.lics.map((l, k) => `<button class="pill" data-a="license" data-id="${c.id}" data-i="${k}" aria-pressed="${kind === "license" && k === i}">${LT(l.type).label}</button>`).join("") + `<button class="pill" data-a="receipt" data-id="${c.id}" aria-pressed="${kind === "receipt"}">ใบเสร็จรับเงิน</button>`;
   openModal(mHead(kind === "license" ? "ใบอนุญาตอิเล็กทรอนิกส์" : "ใบเสร็จรับเงินอิเล็กทรอนิกส์") + `<div class="mb"><div class="tabs" style="margin-bottom:12px">${tabs}</div><div class="print-area">${kind === "license" ? licenseDoc(c, i) : receiptDoc(c)}</div></div>
@@ -1472,7 +1676,7 @@ function startRenew(ids) {
   if (new Set(lics.map(l => l.project)).size > 1) return toast("ยื่นรวมได้เฉพาะใบอนุญาตในโครงการเดียวกัน", "er");
   const bad = lics.find(l => !isAuto(l));
   if (bad) { const oc = openCaseOf(bad.id); if (oc) { toast(`ใบอนุญาตนี้มีคำขอ ${oc.id} อยู่แล้ว`, "wn"); return openCase(oc.id); } return toast(`${LT(bad.type).label}: ${firstFail(bad)}`, "er"); }
-  S.draft = { licIds: lics.sort(byType).map(l => l.id), caseId: null, step: 1, changeType: "none", contact: { name: "", phone: "", email: "" }, docs: {}, explain: "", certify: false, land: { status: "idle", mode: "data", stepIdx: -1, deeds: [], ways: [] } };
+  S.draft = { licIds: lics.sort(byType).map(l => l.id), caseId: null, step: 1, changeType: "none", generalDetail: "", contact: { name: "", phone: "", email: "" }, docs: {}, explain: "", certify: false, land: { status: "idle", mode: "data", stepIdx: -1, deeds: [], ways: [] } };
   S.sel = []; go("renew");
 }
 function toggleSel(id) {
@@ -1494,7 +1698,8 @@ function wizNext() {
   const D = S.draft;
   if (D.step === 2) {
     const e = [];
-    if (D.changeType !== "none") e.push("ช่องทางอัตโนมัติรับเฉพาะกรณีไม่มีการเปลี่ยนแปลง");
+    if (isMaterial(D.changeType)) e.push("มีการเปลี่ยนแปลงสาระสำคัญ ต้องยื่นช่องทางปกติ");
+    if (D.changeType === "general" && (D.generalDetail || "").trim().length < 5) e.push("ระบุรายละเอียดข้อมูลทั่วไปที่เปลี่ยน");
     e.push(...contactErrors(D.contact));
     if (e.length) { $("#s2err").textContent = "กรุณาแก้ไข: " + e.join(" · "); return; }
   }
@@ -1515,13 +1720,13 @@ function submitDraft() {
   let c;
   if (D.caseId) {
     c = S.cases.find(x => x.id === D.caseId);
-    Object.assign(c, { docs: rows, land: landCopy(D.land), explain: D.explain.trim(), status: "officer", changeType: "none", changeDetails: "", contact: Object.assign({}, D.contact), gates });
-    c.audit.push({ t: now, who: co.name, txt: "แนบเอกสารแก้ไขและยื่นคำขอเดิมอีกครั้ง", k: "in" }, { t: new Date(+now + 1000), who: "ระบบตรวจเบื้องต้น", txt: scr + " (นับ SLA ต่อ)", k: "ok" });
+    Object.assign(c, { docs: rows, land: landCopy(D.land), explain: D.explain.trim(), status: "officer", changeType: D.changeType, changeDetails: D.changeType === "general" ? D.generalDetail.trim() : "", contact: Object.assign({}, D.contact), gates });
+    c.audit.push({ t: now, who: co.name, txt: "แนบเอกสารแก้ไขและยื่นคำขอเดิมอีกครั้ง", k: "in" }, { t: new Date(+now + 1000), who: "ระบบ/AI ตรวจเบื้องต้น (จำลอง)", txt: scr + " (นับ SLA ต่อ)", k: "ok" });
     c.sla.push({ start: new Date(+now + 1000), end: null });
   } else {
-    c = { id: nextCaseId(), taxId: S.session.taxId, company: co.name, proj: PROJECTS[lics[0].project], lics: snaps, land: landCopy(D.land), changeType: "none", changeDetails: "", contact: Object.assign({}, D.contact),
+    c = { id: nextCaseId(), taxId: S.session.taxId, company: co.name, proj: PROJECTS[lics[0].project], lics: snaps, land: landCopy(D.land), changeType: D.changeType, changeDetails: D.changeType === "general" ? D.generalDetail.trim() : "", contact: Object.assign({}, D.contact),
       docs: rows, explain: D.explain.trim(), gates, status: "officer", reviewer: null, director: null, note: "", submittedAt: now, receiptNo: "", paidAt: null,
-      audit: [{ t: now, who: co.name, txt: `ยื่นคำขอต่ออายุ ${snaps.length} ใบอนุญาตผ่าน ERC 1-Channel`, k: "in" }, { t: new Date(+now + 1000), who: "ระบบตรวจเบื้องต้น", txt: scr, k: "ok" }], sla: [{ start: new Date(+now + 1000), end: null }] };
+      audit: [{ t: now, who: co.name, txt: `ยื่นคำขอต่ออายุ ${snaps.length} ใบอนุญาตผ่าน ERC 1-Channel`, k: "in" }, { t: new Date(+now + 1000), who: "ระบบ/AI ตรวจเบื้องต้น (จำลอง)", txt: scr, k: "ok" }], sla: [{ start: new Date(+now + 1000), end: null }] };
     S.cases.push(c);
   }
   S.draft = null; toast(`ยื่นคำขอ ${c.id} สำเร็จ`, "ok"); openCase(c.id);
@@ -1534,7 +1739,7 @@ function contactErrors(C) {
   return e;
 }
 function openNormalSim() {
-  const D = S.draft; if (!D || D.changeType === "none") return;
+  const D = S.draft; if (!D || !isMaterial(D.changeType)) return;
   const ce = contactErrors(D.contact);
   if (ce.length) { const x = $("#s2err"); if (x) x.textContent = "กรอกข้อมูลผู้ประสานงานให้ครบก่อนจำลองช่องทางปกติ: " + ce.join(" · "); const f = $("#cn"); if (f) f.focus(); return; }
   const lics = draftLics(), inc = D.changeType === "increase", base = lics[0];
@@ -1545,7 +1750,8 @@ function openNormalSim() {
       <tr><td>ผู้พิจารณา</td><td>เจ้าหน้าที่ → ผอ. ฝ่ายใบอนุญาต</td><td>${inc ? "เจ้าหน้าที่ → <b>เสนอ กกพ. พิจารณา</b>" : "เจ้าหน้าที่ → ผู้มีอำนาจตามระเบียบช่องทางปกติ"}</td></tr>
       <tr><td>เอกสารเพิ่มเติม</td><td>ไม่ต้อง</td><td>ตารางเปรียบเทียบรายละเอียดเดิม–ใหม่${inc ? " และเอกสารทางเทคนิคตามที่สำนักงานกำหนด" : ""}</td></tr>
       <tr><td>ระยะเวลา</td><td>เป้าหมาย ${CONFIG.slaBusinessDays} วันทำการ</td><td>ตามคู่มือการให้บริการของช่องทางปกติ</td></tr>
-    </tbody></table></div>
+      </tbody></table></div>
+      <div class="alert in"><div><b>รายการที่ต้องยื่นเพิ่ม (ตัวอย่าง · รอฝ่ายใบอนุญาตยืนยัน)</b>• แบบคำขอเปลี่ยนแปลงรายละเอียดใบอนุญาต<br>• ตารางเปรียบเทียบรายละเอียดเดิม–ใหม่<br>• แผนผัง Layout / Single Line Diagram ฉบับใหม่ ลงนามโดยวิศวกร${inc ? "<br>• เอกสารทางเทคนิคของส่วนที่เพิ่ม และเอกสารประกอบการเสนอ กกพ." : ""}</div></div>
     <div class="fg" style="margin-top:16px">
       <div class="full"><label class="lb" for="nsDet">รายละเอียดการเปลี่ยนแปลง <span class="req">*</span></label><textarea class="fld" id="nsDet" placeholder="${inc ? "เช่น ติดตั้งแผงเพิ่ม 2.00 MW บนหลังคาอาคารคลังสินค้า" : "เช่น เปลี่ยนรุ่นอินเวอร์เตอร์ กำลังผลิตคงเดิม"}"></textarea></div>
       <div><label class="lb" for="nsMw">ขนาดหลังเปลี่ยนแปลงของ${esc(LT(base.type).label)} (MW) <span class="req">*</span></label><input class="fld num" id="nsMw" type="number" step="0.01" min="0" value="${base.mw.toFixed(2)}"><div class="hint">ปัจจุบัน ${base.mw.toFixed(2)} MW · ${inc ? "ต้องไม่น้อยกว่าเดิม" : "ต้องไม่เกินเดิม"}</div></div>
@@ -1578,8 +1784,8 @@ function submitNormal() {
 function landCopy(L) { return Object.assign({}, L, { status: "done", ways: L.ways.map(w => Object.assign({}, w)) }); }
 function resubmit(id) {
   const c = S.cases.find(x => x.id === id), docs = {};
-  c.docs.forEach(r => { if (r.state === "file") docs[r.key] = { state: "file", file: r.file, url: r.url, mime: r.mime, size: r.size }; else if (r.state === "flag" || r.redo) docs[r.key] = { state: "redo", reason: r.flag }; });
-  S.draft = { licIds: c.lics.map(l => l.licId), caseId: c.id, step: 3, changeType: "none", contact: Object.assign({}, c.contact), docs, explain: "", certify: false, land: Object.assign({}, c.land, { status: "done", mode: "data", ways: c.land.ways.map(w => Object.assign({}, w)) }) };
+  c.docs.forEach(r => { if (r.state === "flag" || r.redo) docs[r.key] = { state: "redo", reason: r.flag }; else if (r.state === "file") docs[r.key] = Object.assign({ state: "file", file: r.file, url: r.url, mime: r.mime, size: r.size }, r.sim ? { sim: r.sim } : {}); else if (r.sim) docs[r.key] = { sim: r.sim }; });
+  S.draft = { licIds: c.lics.map(l => l.licId), caseId: c.id, step: 3, changeType: c.changeType === "general" ? "general" : "none", generalDetail: c.changeType === "general" ? c.changeDetails : "", contact: Object.assign({}, c.contact), docs, explain: "", certify: false, land: Object.assign({}, c.land, { status: "done", mode: "data", ways: c.land.ways.map(w => Object.assign({}, w)) }) };
   toast("เอกสารที่มีข้อสังเกตถูกล้างไว้ให้แนบใหม่", ""); go("renew");
 }
 function staffAct(kind, id) {
@@ -1596,14 +1802,30 @@ function staffAct(kind, id) {
   if (kind === "ret") {
     if (S.session.role !== "officer" || c.status !== "officer") return;
     if (note.length < 5) { err.textContent = "กรุณาระบุเหตุผลที่ส่งกลับ"; return $("#note").focus(); }
+    const keys = Array.from(document.querySelectorAll(".retDoc:checked")).map(x => x.value);
+    if (!keys.length) { err.textContent = "กรุณาเลือกเอกสารที่ต้องแนบใหม่อย่างน้อย 1 รายการ"; const d = document.querySelector("#content details"); if (d) d.open = true; return; }
+    c.docs.forEach(r => { if (keys.includes(r.key)) { r.state = "flag"; r.flag = "เจ้าหน้าที่ขอให้แนบฉบับใหม่: " + note; delete r.sim; } });
     c.note = note; c.reviewer = { user: me.user, name: me.name }; c.status = "returned"; endSla();
-    c.audit.push({ t: now, who: me.name, txt: "ส่งกลับให้ผู้ประกอบการแก้ไข: " + note + " (หยุดนับ SLA)", k: "er" }); toast("ส่งกลับผู้ประกอบการแล้ว", "wn");
+    c.corr = { no: `กกพ (อพ) ${now.getFullYear() + 543}/ข${c.id.slice(-4)}-${(c.audit.filter(a => /หนังสือขอให้แก้ไข/.test(a.txt)).length + 1)}`, at: now, items: c.docs.filter(r => keys.includes(r.key)).map(r => r.name), note, by: me.name };
+    c.audit.push({ t: now, who: me.name, txt: `ส่งกลับให้ผู้ประกอบการแก้ไข ${keys.length} เอกสาร: ` + note + " (หยุดนับ SLA)", k: "er" },
+      { t: new Date(+now + 1000), who: "ระบบ", txt: `ออกหนังสือขอให้แก้ไขเอกสาร ${c.corr.no} อัตโนมัติ · แจ้งทางอีเมลและ Portal (จำลอง)`, k: "wn" }); toast("ส่งกลับผู้ประกอบการแล้ว · ระบบออกหนังสือขอแก้ไขให้อัตโนมัติ", "wn");
   }
   if (kind === "approve") {
     if (S.session.role !== "director" || c.status !== "director") return;
     if (c.reviewer && c.reviewer.user === me.user) { err.textContent = "ผู้ตรวจและผู้อนุมัติต้องเป็นคนละคน"; return; }
     c.director = { user: me.user, name: me.name }; c.status = "pay"; endSla();
-    c.audit.push({ t: now, who: me.name, txt: `อนุมัติต่ออายุ ${c.lics.length} ใบ (ตามอำนาจที่ได้รับมอบ)` + (note ? ": " + note : "") + " → ออกใบแจ้งชำระค่าธรรมเนียม", k: "ok" }); toast("อนุมัติแล้ว", "ok");
+    c.decNo = `กกพ (อพ) ${now.getFullYear() + 543}/ม${c.id.slice(-4)}`; c.decAt = now;
+    c.audit.push({ t: now, who: me.name, txt: `อนุมัติต่ออายุ ${c.lics.length} ใบ (ตามอำนาจที่ได้รับมอบ)` + (note ? ": " + note : "") + " → ระบบออกหนังสือแจ้งผล " + c.decNo + " และใบแจ้งชำระ (Pay-in)", k: "ok" }); toast("อนุมัติแล้ว · ระบบออกหนังสือแจ้งผลและใบแจ้งชำระให้อัตโนมัติ", "ok");
+  }
+  if (kind === "payOk") {
+    if (S.session.role !== "finance" || c.status !== "verify") return;
+    return financeConfirm(c, me);
+  }
+  if (kind === "payBad") {
+    if (S.session.role !== "finance" || c.status !== "verify") return;
+    if (note.length < 5) { err.textContent = "กรุณาระบุเหตุผลที่ยอดไม่ถูกต้อง"; return $("#note").focus(); }
+    c.status = "pay"; c.payNote = note; c.slip = null;
+    c.audit.push({ t: now, who: me.name, txt: "ยอดชำระไม่ถูกต้อง ส่งกลับผู้ประกอบการ: " + note, k: "er" }); toast("ส่งกลับผู้ประกอบการแล้ว", "wn");
   }
   if (kind === "back") {
     if (S.session.role !== "director" || c.status !== "director") return;
@@ -1612,13 +1834,41 @@ function staffAct(kind, id) {
   }
   render();
 }
-function payCase(id) {
+function payCase(id, f) {
   const c = S.cases.find(x => x.id === id); if (!c || c.status !== "pay") return;
   const now = new Date();
-  c.audit.push({ t: now, who: c.company, txt: `ชำระค่าธรรมเนียม ${money(feeTotal(c.lics))} บาท`, k: "ok" });
+  c.slip = f ? Object.assign({ at: now }, f) : { file: `Slip_${c.id.slice(-4)}_ตัวอย่าง.jpg`, at: now };
+  c.status = "verify"; c.payNote = "";
+  c.audit.push({ t: now, who: c.company, txt: `แนบหลักฐานการชำระเงิน (สลิป) ${money(feeTotal(c.lics))} บาท · ${c.slip.file}`, k: "in" });
+  render(); toast("ส่งหลักฐานการชำระแล้ว · รอเจ้าหน้าที่การเงินตรวจยอด", "ok");
+}
+function financeConfirm(c, me) {
+  const now = new Date();
+  c.audit.push({ t: now, who: me.name, txt: `ตรวจสอบและยืนยันยอดชำระ ${money(feeTotal(c.lics))} บาท`, k: "ok" });
   c.status = "issued"; c.paidAt = now; finalizeIssue(c, now, false);
-  c.audit.push({ t: new Date(+now + 1000), who: "ระบบ", txt: `ออกใบอนุญาตอิเล็กทรอนิกส์ ${c.lics.length} ฉบับ และใบเสร็จรับเงิน`, k: "ok" });
-  render(); toast("ออกใบอนุญาตเรียบร้อย", "ok"); showDoc("license", c.id, 0);
+  c.audit.push({ t: new Date(+now + 1000), who: "ระบบ", txt: `ออกใบอนุญาตอิเล็กทรอนิกส์ (PDF) ${c.lics.length} ฉบับ ใบเสร็จรับเงิน และตั้งรอบแจ้งเตือนถัดไป ${CONFIG.notifyDays.join("/")} วัน`, k: "ok" });
+  render(); toast("ยืนยันยอดแล้ว · ระบบออกใบอนุญาต PDF ให้อัตโนมัติ", "ok"); showDoc("license", c.id, 0);
+}
+function showSlip(id) {
+  const c = S.cases.find(x => x.id === id); if (!c || !c.slip) return;
+  const s2 = c.slip; let body;
+  if (s2.url && /^image\//.test(s2.mime)) body = `<img class="pv-img" src="${esc(s2.url)}" alt="${esc(s2.file)}">`;
+  else if (s2.url) body = `<iframe class="pv-frame" src="${esc(s2.url)}" title="${esc(s2.file)}"></iframe>`;
+  else body = `<div class="a4" style="min-height:360px"><div class="wm">สลิปตัวอย่าง</div><div class="hd"><h3>หลักฐานการโอนเงิน (จำลอง)</h3><p>${esc(s2.file)}</p></div>
+    <table><tr><td>ผู้โอน</td><td>${esc(c.company)}</td></tr><tr><td>ผู้รับ</td><td>สำนักงาน กกพ.</td></tr><tr><td>จำนวนเงิน</td><td>${money(feeTotal(c.lics))} บาท</td></tr><tr><td>อ้างอิง</td><td>${c.id.replace(/-/g, "")}</td></tr><tr><td>วันที่</td><td>${fmtT(s2.at)}</td></tr></table></div>`;
+  openModal(mHead("หลักฐานการชำระเงิน · " + esc(c.id)) + `<div class="mb">${body}</div>`);
+}
+function openFeeProof(id) {
+  const l = S.licenses.find(x => x.id === id); if (!l) return;
+  openModal(mHead("ประวัติค่าธรรมเนียมรายปี 5 ปี · " + esc(l.no)) + `<div class="mb">
+    <div class="alert er" style="margin-top:0"><div><b>ระบบบัญชีแสดงยอดค้างชำระปีล่าสุด</b>ข้อยกเว้นตาม Prototype Brief: กรณีเพิ่งชำระและระบบบัญชียังไม่อัปเดต ให้แนบใบเสร็จเพื่อยืนยันแทน เจ้าหน้าที่จะตรวจอีกครั้ง</div></div>
+    ${feeHistTable([l])}</div>
+    <div class="mf"><button class="btn btn-gh" data-a="closeModal">ปิด</button><label class="btn btn-cy slipup">${ic("up", 15)}แนบใบเสร็จ<input type="file" data-feeproof="${l.id}" accept=".pdf,.jpg,.jpeg,.png" aria-label="แนบใบเสร็จค่าธรรมเนียม"></label><button class="btn btn-ok" data-a="feeProofSim" data-id="${l.id}">จำลอง: แนบใบเสร็จตัวอย่าง</button></div>`, true);
+}
+function setFeeProof(id, f) {
+  const l = S.licenses.find(x => x.id === id); if (!l) return;
+  l.feeProof = Object.assign({ at: new Date() }, f || { file: `Receipt_AnnualFee_${licCode(l)}_ผู้ประกอบการแนบ.pdf` });
+  closeModal(); S.focusLic = id; render(); toast("แนบใบเสร็จแล้ว · ใบอนุญาตนี้ยื่นช่องทางอัตโนมัติได้", "ok");
 }
 function demoOperator(kind) {
   const tax = "0107558000123";
@@ -1661,7 +1911,7 @@ function render() {
       const c = S.cases.find(x => x.id === S.activeCaseId);
       if (!c || (S.session.kind === "operator" && c.taxId !== S.session.taxId)) { S.view = S.session.kind === "staff" ? "queue" : "cases"; return render(); }
       inner = S.session.kind === "staff" ? vCaseStaff(c) : vCaseOperator(c);
-    } else inner = ({ home: vHome, renew: vRenew, cases: vCases, criteria: vCriteria, guide: vGuide, queue: vQueue })[v]();
+    } else inner = ({ home: vHome, renew: vRenew, cases: vCases, criteria: vCriteria, guide: vGuide, queue: vQueue, expiring: vExpiring, impact: vImpact, accept: vAccept })[v]();
     root.innerHTML = vShell(inner);
   }
   renderDock();
@@ -1670,8 +1920,8 @@ function renderDock() {
   const d = $("#dock"); d.classList.toggle("min", S.dockMin);
   d.innerHTML = `<button class="tg" data-a="dockMin" aria-label="${S.dockMin ? "แสดง" : "ซ่อน"}แถบสาธิต" aria-expanded="${!S.dockMin}">${S.dockMin ? "DEMO" : ic("x", 16)}</button>
     <span class="tag">DEMO</span>
-    <button data-a="qOp">ผู้ประกอบการ</button><button data-a="qOff">เจ้าหน้าที่</button><button data-a="qDir">ผอ.</button><span class="sep"></span>
-    <button data-a="demoBundle">ยื่นรวม 3 ใบ</button><button data-a="demoFlag">เคสเอกสารต้องแนบใหม่</button><button data-a="demoNoThai">กรรมการไม่มีสัญชาติไทย</button><button data-a="demoNormal">จำลองช่องทางปกติ</button><button data-a="demoLic">ตัวอย่างใบอนุญาต</button><span class="sep"></span>
+    <button data-a="qOp">ผู้ประกอบการ</button><button data-a="qOff">เจ้าหน้าที่</button><button data-a="qDir">ผอ.</button><button data-a="qFin">การเงิน</button><span class="sep"></span>
+    <button data-a="demoBundle">ยื่นรวม 3 ใบ</button><button data-a="demoFlag">เคสเอกสารต้องแนบใหม่</button><button data-a="demoNoThai">กรรมการไม่มีสัญชาติไทย</button><button data-a="demoNormal">จำลองช่องทางปกติ</button><button data-a="demoFee">ข้อยกเว้นค่าธรรมเนียม</button><button data-a="demoLic">ตัวอย่างใบอนุญาต</button><button data-a="qAcc">เกณฑ์การยอมรับ</button><span class="sep"></span>
     <button data-a="reset">รีเซ็ต</button>`;
 }
 function setPath(path, val) { const k = path.split("."); let o = S; while (k.length > 1) o = o[k.shift()]; o[k[0]] = val; }
@@ -1736,7 +1986,17 @@ ercEl.addEventListener("click", (e) => {
     case "copyMemo": { const c = S.cases.find(x => x.id === id), t = memoText(c);
       const done = () => toast("คัดลอกบันทึกแล้ว", "ok"), fb = () => { const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); done(); } catch (x) { toast("คัดลอกไม่สำเร็จ", "er"); } ta.remove(); };
       if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done, fb); else fb(); break; }
-    case "fwd": case "ret": case "approve": case "back": staffAct(a, id); break;
+    case "fwd": case "ret": case "approve": case "back": case "payOk": case "payBad": staffAct(a, id); break;
+    case "slipView": showSlip(id); break;
+    case "doc": showDoc(el.dataset.k, id); break;
+    case "feeProof": openFeeProof(id); break;
+    case "feeProofSim": setFeeProof(id); break;
+    case "xf": S.xf = el.dataset.v; render(); break;
+    case "csvCase": { const c = S.cases.find(x => x.id === id); if (c) downloadCsv(`event_log_${c.id}.csv`, eventRows(c)); break; }
+    case "csvAll": downloadCsv("event_log_all.csv", S.cases.flatMap(eventRows)); break;
+    case "qFin": quickStaff("finance"); break;
+    case "qAcc": quickStaff("officer"); go("accept"); break;
+    case "demoFee": { if (!S.session || S.session.taxId !== "0107558000123") { S.session = null; loginOperator("0107558000123"); } const l = S.licenses.find(x => x.id === "L5"); if (l.feeProof || openCaseOf("L5")) { toast("ใบอนุญาตนี้แนบใบเสร็จแล้ว · กดรีเซ็ตเพื่อเริ่มใหม่", "wn"); S.focusLic = "L5"; go("home"); } else { S.focusLic = "L5"; go("home"); openFeeProof("L5"); } break; }
     case "dockMin": S.dockMin = !S.dockMin; renderDock(); break;
     case "qOp": S.session = null; loginOperator("0107558000123"); break;
     case "qOff": quickStaff("officer"); break;
@@ -1771,6 +2031,14 @@ ercEl.addEventListener("change", (e) => {
     const old = S.draft.docs[t.dataset.up]; if (old && old.url && old.url.startsWith("blob:")) try { URL.revokeObjectURL(old.url); } catch (x) {}
     S.draft.docs[t.dataset.up] = { state: "file", file: f.name, size: f.size, mime: f.type || "", url: URL.createObjectURL(f) };
     render(); toast("แนบไฟล์แล้ว · กด “ดู” เพื่อตรวจไฟล์", "ok"); return;
+  }
+  if (t.dataset.slip || t.dataset.feeproof) {
+    const f = t.files && t.files[0]; if (!f) return;
+    if (f.size > 20 * 1024 * 1024) { toast("ไฟล์ใหญ่เกิน 20 MB", "er"); t.value = ""; return; }
+    if (!/\.(pdf|jpe?g|png)$/i.test(f.name)) { toast("รองรับเฉพาะ PDF, JPG, PNG", "er"); t.value = ""; return; }
+    const fo = { file: f.name, size: f.size, mime: f.type || "", url: URL.createObjectURL(f) };
+    if (t.dataset.slip) payCase(t.dataset.slip, fo); else setFeeProof(t.dataset.feeproof, fo);
+    return;
   }
   if (t.dataset.f === "draft.changeType") { S.draft.changeType = t.value; render(); return; }
   if (t.id === "landMode" && S.draft) { S.draft.land.mode = t.value; S.draft.land.status = "idle"; render(); return; }
