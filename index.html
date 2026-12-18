@@ -449,6 +449,41 @@ body.erc-dark-body{background:#0a1222}
   .erc .lt .c-act{grid-column:3;grid-row:1/span 3;width:auto;align-self:center}
   .erc .lt .c-mw::before{content:"ขนาด ";color:var(--mu);font-size:12px}
 }
+/* ===================== v11 · UX: แนบที่จุดเดียว · กดเด้งไปจุดที่ขาด · ส่งกลับรายเอกสาร ===================== */
+.erc .act-panel{max-height:calc(100vh - 90px);overflow:auto;padding-right:2px}
+.erc .docact label.btn:focus-within,.erc .lact label.btn:focus-within{outline:3px solid var(--cy);outline-offset:2px}
+.erc .lact{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end}
+.erc .lact label.btn{position:relative;overflow:hidden}
+.erc .lact input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+.erc .flash2{animation:flash2 2.2s ease}
+.erc tr.flash2 td{animation:flash2 2.2s ease}
+@keyframes flash2{0%,40%{background:rgba(245,130,32,.25);box-shadow:inset 4px 0 0 var(--or)}100%{background:transparent}}
+.erc .todo{display:grid;gap:6px;margin:0 0 14px;padding:0;list-style:none}
+.erc .todo li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:10px;background:var(--erbg);color:var(--ertx);font-size:13px}
+.erc .todo li b{font-weight:700}
+.erc .todo .go{border:0;background:var(--cs);color:var(--ertx);border:1px solid rgba(229,72,77,.4);border-radius:9px;padding:4px 10px;font-weight:700;font-size:12.5px;cursor:pointer;white-space:nowrap}
+.erc .todo .go:hover{background:var(--rd);color:#fff}
+.erc .rlist{display:grid;gap:8px;max-height:46vh;overflow:auto;padding:2px}
+.erc .rd{border:1px solid var(--ln);border-radius:12px;padding:10px 12px;background:var(--cs)}
+.erc .rd.on{border-color:rgba(229,72,77,.5);background:var(--erbg)}
+.erc .rd .chk span{font-weight:600}
+.erc .rr{margin:8px 0 0 28px;display:grid;gap:6px}
+.erc .rr[hidden]{display:none}
+.erc .rr .fld{padding:8px 10px;font-size:13px}
+.erc .qchips{display:flex;flex-wrap:wrap;gap:4px}
+.erc .qchips button{border:1px dashed var(--ln);background:var(--cs);border-radius:999px;padding:2px 9px;font-size:11.5px;color:var(--mu);cursor:pointer}
+.erc .qchips button:hover{border-color:var(--rd);color:var(--ertx)}
+.erc .rcount{font-size:12.5px;color:var(--mu);margin:8px 0}
+.erc .pv-op{border:1px solid var(--ln);border-radius:14px;background:var(--cs);padding:14px 16px;margin-bottom:14px}
+.erc .pv-op h4{margin:0 0 8px;font-size:14px}
+.erc .pv-op ol{margin:0;padding-left:20px;font-size:13.5px}
+.erc .pv-op li{margin:4px 0}.erc .pv-op li span{display:block;color:var(--ertx);font-size:12.5px}
+.erc .fixlist{display:grid;gap:6px;margin:10px 0}
+.erc .fixlist div{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 12px;border-radius:10px;background:var(--cs);border:1px solid rgba(229,72,77,.35);font-size:13px}
+.erc .fixlist span{color:var(--ertx);display:block;font-size:12.5px}
+.erc .nextbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 16px;border-radius:14px;background:var(--wnbg);color:var(--wntx);margin-bottom:16px}
+.erc .nextbar b{display:block}
+.erc .mdl .mf{position:sticky;bottom:0;background:var(--cs);z-index:2;box-shadow:0 -6px 16px rgba(10,31,68,.08)}
 </style>
 </head>
 <body>
@@ -834,7 +869,7 @@ function seedCases() {
     const step = (h, who, txt, k) => { const t = new Date(+t0 + h * H); c.audit.push({ t, who, txt, k }); return t; };
     if (c.status === "returned") {
       const t = step(6, c.reviewer.name, "ส่งกลับให้ผู้ประกอบการแก้ไข: " + c.note, "er"); c.sla[0].end = t;
-      c.corr = { no: `กกพ (อพ) ${new Date(t).getFullYear() + 543}/ข${c.id.slice(-4)}`, at: t, items: c.docs.filter(d => d.state === "flag").map(d => d.name), note: c.note, by: c.reviewer.name };
+      c.corr = { no: `กกพ (อพ) ${new Date(t).getFullYear() + 543}/ข${c.id.slice(-4)}`, at: t, items: c.docs.filter(d => d.state === "flag").map(d => ({ name: d.name, reason: d.flag })), note: c.note, by: c.reviewer.name };
       step(6.01, "ระบบ", `ออกหนังสือขอให้แก้ไขเอกสาร ${c.corr.no} อัตโนมัติ · แจ้งทางอีเมลและ Portal (จำลอง) · หยุดนับ SLA`, "wn");
     }
     else if (["director", "pay", "verify", "issued"].includes(c.status)) step(5, c.reviewer.name, "ตรวจเอกสารแล้ว เสนอ ผอ. ฝ่ายใบอนุญาต: " + c.note, "in");
@@ -851,7 +886,7 @@ function seedCases() {
 /* =====================================================================
    6) SESSION
    ===================================================================== */
-function resetUi() { S.draft = null; S.activeCaseId = null; S.mOpen = false; S.sel = []; S.hf = "all"; S.tf = "all"; S.bellOpen = false; S.readN = {}; S.focusLic = null; }
+function resetUi() { S.ret = null; S.draft = null; S.activeCaseId = null; S.mOpen = false; S.sel = []; S.hf = "all"; S.tf = "all"; S.bellOpen = false; S.readN = {}; S.focusLic = null; }
 /* v10: หลังล็อกอินเลื่อนให้หัวกล่อง “ใบอนุญาตแยกตามโครงการ” ชิดใต้แถบบน (ทำครั้งเดียวต่อการล็อกอิน) */
 function scrollToLicCard() {
   requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -1158,6 +1193,7 @@ function vHome() {
     <div class="kpi" style="--c:var(--cy)"><div class="k">คำขอระหว่างดำเนินการ</div><div class="v">${inProg}<small>เรื่อง</small></div><div class="s">ติดตามได้ที่เมนูติดตามคำขอ</div></div>
     <div class="kpi" style="--c:var(--or)"><div class="k">รอท่านดำเนินการ</div><div class="v">${need}<small>เรื่อง</small></div><div class="s">แก้ไขเอกสาร / ชำระค่าธรรมเนียม</div></div>
   </div>
+  ${mine.filter(c => c.status === "returned" || c.status === "pay").map(c => `<div class="nextbar"><div><b>${c.status === "returned" ? "คำขอ " + c.id + " ถูกส่งกลับให้แก้ไข" : "คำขอ " + c.id + " อนุมัติแล้ว · รอชำระค่าธรรมเนียม"}</b>${esc(c.proj.name)}</div><button class="btn btn-pri btn-sm" data-a="openCase" data-id="${c.id}">${c.status === "returned" ? "ไปแก้ไข" : "ไปชำระ"} →</button></div>`).join("")}
   <section class="card" id="licCard" aria-label="ใบอนุญาตแยกตามโครงการ">${homeCardHtml()}</section>`;
 }
 function vRenewPick() {
@@ -1232,9 +1268,13 @@ function landCard(L, editable, rows) {
   if (L.status === "run") body = `<ol class="steps-load" id="landSteps" aria-live="polite">${steps.map((s, i) => `<li class="${st(i)}"><span class="st">${st(i) === "done" ? "✓" : st(i) === "run" ? "" : i + 1}</span>${s}</li>`).join("")}</ol>`;
   else if (L.status === "done") body = `<div class="land reveal"><div>${landSvg(L.ways)}</div><div>
       <div class="hint">แปลงที่ดินที่ตรวจ</div><div class="deeds">${L.deeds.map(d => `<span class="bd bd-gy">${esc(d)}</span>`).join("")}</div>
-      ${L.ways.length ? `<div class="alert wn" style="margin-top:4px"><div><b>พบทาง/ที่สาธารณประโยชน์ซ้อนทับ Plant Layout ${L.ways.length} แห่ง</b>ต้องมีหนังสืออนุญาต/อนุมัติจากหน่วยงานผู้ดูแล ระบบเพิ่มรายการนี้ในเอกสารประกอบให้อัตโนมัติ</div></div>
+      ${L.ways.length ? `<div class="alert wn" style="margin-top:4px"><div><b>พบทาง/ที่สาธารณประโยชน์ซ้อนทับ Plant Layout ${L.ways.length} แห่ง</b>${editable ? "ต้องมีหนังสืออนุญาต/อนุมัติจากหน่วยงานผู้ดูแล · ถ้าระบบไม่พบไฟล์ กด “แนบหนังสืออนุญาต” ในตารางนี้ได้เลย" : "ต้องมีหนังสืออนุญาต/อนุมัติจากหน่วยงานผู้ดูแล"}</div></div>
         <div class="tw"><table><thead><tr><th>ทาง/ที่สาธารณะ</th><th>ลักษณะที่ซ้อนทับ</th><th>หน่วยงานผู้ดูแล</th><th>หนังสืออนุญาต</th></tr></thead><tbody>
-        ${L.ways.map(w => { const r = row(w); return `<tr><td><b>${esc(w.name)}</b></td><td>${esc(w.overlap)}</td><td>${esc(w.agency)}</td><td>${r ? docState(r) : w.permit ? '<span class="bd bd-ok">พบในระบบ</span>' : '<span class="bd bd-er">ยังไม่พบ · ต้องแนบ</span>'}</td></tr>`; }).join("")}</tbody></table></div>`
+        ${L.ways.map(w => { const r = row(w); return `<tr data-lrow="${r ? esc(r.key) : ""}" class="${editable && r && (!r.state || r.state === "flag") ? "need" : ""}"><td><b>${esc(w.name)}</b>${r && r.flag && editable ? `<div class="flag">${esc(r.flag)}</div>` : ""}</td><td>${esc(w.overlap)}</td><td>${esc(w.agency)}</td>
+          <td>${r ? `${docState(r)}${r.state && r.file ? `<span class="fname" style="display:block;margin-top:4px">${esc(r.file)}</span>` : ""}${editable ? `<div class="lact" style="margin-top:6px">
+            ${r.state ? `<button class="btn btn-gh btn-sm" data-a="docView" data-c="draft" data-k="${esc(r.key)}">${ic("eye", 14)}ดู</button>` : ""}
+            <label class="btn ${r.state && r.state !== "flag" ? "btn-gh" : "btn-cy"} btn-sm">${ic("up", 14)}${r.up ? "เปลี่ยนไฟล์" : r.state ? "แนบฉบับใหม่" : "แนบหนังสืออนุญาต"}<input type="file" data-up="${esc(r.key)}" accept=".pdf,.jpg,.jpeg,.png" aria-label="แนบหนังสืออนุญาต ${esc(w.name)}"></label>
+            ${!r.state || r.state === "flag" ? `<button class="btn btn-gh btn-sm" data-a="docSim" data-k="${esc(r.key)}" data-v="ok">จำลอง: มีหนังสือแล้ว</button>` : ""}</div>` : ""}` : w.permit ? '<span class="bd bd-ok">พบในระบบ</span>' : '<span class="bd bd-er">ยังไม่พบ · ต้องแนบ</span>'}</td></tr>`; }).join("")}</tbody></table></div>`
         : `<div class="alert ok" style="margin-top:4px"><div><b>ไม่พบทางสาธารณะใน Plant Layout</b>ไม่ต้องแนบหนังสืออนุญาตใช้ทางสาธารณะ</div></div>`}
       <div class="hint" style="margin-top:8px">ตรวจเมื่อ ${fmtT(L.at)} · ข้อมูลจำลอง ยังไม่ได้เชื่อมต่อระบบกรมที่ดินจริง</div></div></div>`;
   else body = `<div class="alert in"><div><b>ยังไม่ได้ตรวจ</b>กด “ตรวจกับฐานข้อมูลกรมที่ดิน” เพื่อซ้อนทับรูปแปลงที่ดินกับ Plant Layout ก่อนไปขั้นถัดไป</div></div>`;
@@ -1310,11 +1350,11 @@ function vRenew() {
   }
   if (D.step === 3) {
     const rows = draftRows(), naive = snaps.reduce((s, l) => s + buildDocRows([l], D.changeType, {}, null, S.session.taxId, D.land).length, 0);
-    body = `<section class="card">${landCard(D.land, true, rows)}</section>
+    body = `<section class="card" id="landCard">${landCard(D.land, true, rows)}</section>
       <section class="card"><div class="ch"><div><h2 class="ct">เอกสารประกอบ (${rows.length} รายการ)</h2><div class="cs">ระบบดึงเอกสารมาให้ก่อน กด “ดู” ตรวจได้ทุกรายการ แนบไฟล์ใหม่แทนได้ และกดจำลองผล “ถูกต้อง / ไม่ถูกต้อง” ได้ทุกแถว</div></div>
       <div class="toolbar">${lics.length > 1 && naive > rows.length ? `<span class="savings">${ic("layers", 14)}เอกสารซ้ำรวมเป็นชุดเดียว: ${naive} → ${rows.length} รายการ</span>` : ""}
         <button class="btn btn-gh btn-sm" data-a="simAll" data-v="ok">จำลอง: ถูกต้องทั้งหมด</button><button class="btn btn-gh btn-sm" data-a="simAll" data-v="">ล้างผลจำลอง</button></div></div>
-      ${readyBar(rows)}
+      ${readyBar(rows, D.land)}
         ${docsEditTable(rows, snaps)}
         <div class="hint" style="margin-top:10px">รองรับ PDF, JPG, PNG, XLSX, DOCX ขนาดไม่เกิน 20 MB · ไฟล์ PDF และรูปภาพเปิดดูในหน้านี้ได้ทันที</div>
       <div class="err" id="s3err" role="alert"></div>
@@ -1329,8 +1369,7 @@ function vRenew() {
           <div class="kpi" style="--c:var(--rd)"><div class="k">ไม่ครบ / ไม่ถูกต้อง</div><div class="v">${bl.length}<small>รายการ</small></div><div class="s">${bl.length ? "ต้องแก้ก่อนจึงจะยื่นได้" : "ไม่มี"}</div></div>
           <div class="kpi" style="--c:var(--cy)"><div class="k">ดึงจากระบบ / แนบเอง</div><div class="v">${sc.sys}<small>/ ${sc.file}</small></div><div class="s">ไฟล์ที่แนบเองรอเจ้าหน้าที่ตรวจ</div></div>
         </div>
-        ${bl.length ? `<div class="alert er"><div><b>ยังยื่นคำขอไม่ได้ — มีเอกสารที่ต้องแก้ ${bl.length} รายการ</b>${bl.map(f => `• ${esc(f.name)} — ${!f.state ? "ยังไม่มีไฟล์" : esc(f.flag || "ไม่ถูกต้อง")}`).join("<br>")}</div></div>
-          <button class="btn btn-dg" type="button" data-a="wizBack">← กลับไปแก้เอกสาร</button>`
+        ${bl.length ? `<div class="alert er"><div><b>ยังยื่นคำขอไม่ได้ — มีเอกสารที่ต้องแก้ ${bl.length} รายการ</b>กดปุ่ม “ไปแก้ / ไปแนบ” เพื่อไปยังเอกสารนั้นทันที</div></div>${todoHtml(todoItems(rows, D.land))}`
           : `<div class="alert ok"><div><b>เอกสารครบและถูกต้องทุกรายการ</b>คำขอจะเข้าคิวเจ้าหน้าที่และเริ่มนับ SLA ทันทีที่ยื่น</div></div>`}
       </section>
       <section class="card"><div class="ch"><h2 class="ct">สรุปคำขอ</h2></div>
@@ -1347,6 +1386,28 @@ function vRenew() {
     }
   return head + body;
 }
+/* v11: กดเด้งไปยังจุดที่ต้องแก้ (เอกสาร / การ์ดกรมที่ดิน) แล้วไฮไลต์ */
+function jumpTo(k) {
+  const D = S.draft; if (!D) return;
+  if (D.step !== 3) { D.step = 3; render(); }
+  requestAnimationFrame(() => {
+    const q = (sel) => document.querySelector(sel);
+    const el = k === "__land" ? q("#landCard") : (q(`[data-lrow="${CSS.escape(k)}"]`) || q(`[data-row="${CSS.escape(k)}"]`));
+    if (!el) return;
+    el.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "center" });
+    el.classList.remove("flash2"); void el.offsetWidth; el.classList.add("flash2");
+    const f = el.querySelector('input[type=file], [data-a="landRun"], button'); if (f) f.focus({ preventScroll: true });
+  });
+}
+function todoItems(rows, land) {
+  const t = [];
+  if (land && land.status !== "done") t.push({ k: "__land", n: "ตรวจ Plant Layout กับฐานข้อมูลกรมที่ดิน", why: "ยังไม่ได้ตรวจ", go: "ไปตรวจ" });
+  blockers(rows).forEach(r => t.push({ k: r.key, n: r.name, why: !r.state ? (r.redo ? "ต้องแนบไฟล์ใหม่" : "ยังไม่มีไฟล์") : (r.flag || "ไม่ถูกต้อง"), go: r.state ? "ไปแก้" : "ไปแนบ" }));
+  return t;
+}
+function todoHtml(items) {
+  return items.length ? `<ul class="todo" aria-label="รายการที่ต้องแก้">${items.map(x => `<li><div><b>${esc(x.n)}</b> — ${esc(x.why)}</div><button type="button" class="go" data-a="jump" data-k="${esc(x.k)}">${x.go} →</button></li>`).join("")}</ul>` : "";
+}
 function submitHintText(nb, cert) { return nb ? `แก้เอกสารอีก ${nb} รายการก่อน จึงจะยื่นได้` : !cert ? "ติ๊กรับรองความถูกต้องก่อนยื่น" : "พร้อมยื่นคำขอ"; }
 function syncSubmit() {
   const b = $('[data-a="submit"]'); if (!b || !S.draft) return;
@@ -1354,15 +1415,16 @@ function syncSubmit() {
   b.disabled = !can;
   const h = $("#submitHint"); if (h) { h.textContent = submitHintText(nb, S.draft.certify); h.className = "subhint " + (can ? "good" : "bad"); }
 }
-function readyBar(rows) {
+function readyBar(rows, land) {
   const bl = blockers(rows), ok = rows.length - bl.length, pct = rows.length ? Math.round(ok / rows.length * 100) : 0;
+  const td = todoItems(rows, land);
   return `<div class="ready ${bl.length ? "no" : "ok"}" aria-live="polite"><b>${bl.length ? `เอกสารพร้อม ${ok}/${rows.length} รายการ · ต้องแก้อีก ${bl.length} รายการก่อนยื่น` : `เอกสารครบและถูกต้องทั้ง ${rows.length} รายการ · พร้อมยื่น`}</b>
-    <span class="bd ${bl.length ? "bd-er" : "bd-ok"}">${pct}%</span><div class="bar ${bl.length ? "wn" : ""}"><i style="width:${pct}%"></i></div></div>`;
+    <span class="bd ${bl.length ? "bd-er" : "bd-ok"}">${pct}%</span><div class="bar ${bl.length ? "wn" : ""}"><i style="width:${pct}%"></i></div></div>${td.length ? `<div class="hint" style="margin:-6px 0 6px">กดปุ่มด้านขวาเพื่อไปยังจุดที่ต้องแนบ/แก้ทันที</div>${todoHtml(td)}` : ""}`;
 }
 function docsEditTable(rows, lics) {
   return `<div class="tw"><table><thead><tr><th style="width:44px">ที่</th><th>เอกสาร</th><th>ไฟล์</th><th>สถานะ</th><th style="min-width:340px">จัดการ</th></tr></thead><tbody>
-  ${rows.map((r, i) => `<tr class="${!r.state || r.state === "flag" ? "need" : ""}"><td class="num">${i + 1}</td>
-    <td><b>${esc(r.name)}</b>${r.land ? '<div class="applies"><span class="bd bd-wn">จากผลตรวจกรมที่ดิน</span></div>' : ""}${appliesHtml(r, lics)}${r.flag ? `<div class="flag">${esc(r.flag)}</div>` : ""}</td>
+  ${rows.map((r, i) => `<tr data-row="${esc(r.key)}" class="${!r.state || r.state === "flag" ? "need" : ""}"><td class="num">${i + 1}</td>
+    <td><b>${esc(r.name)}</b>${r.land ? '<div class="applies"><span class="bd bd-wn">จากผลตรวจกรมที่ดิน · แนบที่การ์ดด้านบนได้</span></div>' : ""}${appliesHtml(r, lics)}${r.flag ? `<div class="flag">${esc(r.flag)}</div>` : ""}</td>
     <td>${fileCell(r)}</td><td>${docState(r)}</td>
     <td><div class="docact">
       ${r.state && r.state !== "exempt" ? `<button class="btn btn-gh btn-sm" data-a="docView" data-c="draft" data-k="${r.key}">${ic("eye", 14)}ดู</button>` : ""}
@@ -1407,7 +1469,7 @@ function infoKv(c) {
 function docsViewTable(c) {
   return `<div class="tw"><table><thead><tr><th>เอกสาร</th><th>ไฟล์</th><th>สถานะ</th><th></th></tr></thead><tbody>
     ${c.docs.map(r => `<tr><td><b>${esc(r.name)}</b>${r.land ? '<div class="applies"><span class="bd bd-wn">จากผลตรวจกรมที่ดิน</span></div>' : ""}${appliesHtml(r, c.lics)}${r.flag ? `<div class="flag">${esc(r.flag)}</div>` : ""}</td><td>${fileCell(r)}</td><td>${docState(r)}</td>
-    <td>${r.state ? `<button class="btn btn-gh btn-sm" data-a="docView" data-c="${c.id}" data-k="${r.key}">${ic("eye", 14)}ดู</button>` : ""}</td></tr>`).join("")}</tbody></table></div>`;
+    <td><div class="docact" style="justify-content:flex-end">${r.state && r.state !== "exempt" ? `<button class="btn btn-gh btn-sm" data-a="docView" data-c="${c.id}" data-k="${r.key}">${ic("eye", 14)}ดู</button>` : ""}${S.session && S.session.role === "officer" && c.status === "officer" && r.state !== "exempt" ? `<button class="btn btn-dg btn-sm" data-a="retPick" data-id="${c.id}" data-k="${esc(r.key)}">ขอแก้</button>` : ""}</div></td></tr>`).join("")}</tbody></table></div>`;
 }
 function issuedBox(c) {
   return `<div class="issued"><span class="bd bd-ok">ออกใบอนุญาตอิเล็กทรอนิกส์แล้ว ${c.lics.length} ฉบับ</span>
@@ -1419,7 +1481,8 @@ function vCaseOperator(c) {
   let panel = "";
   const tot = feeTotal(c.lics);
   if (c.status === "officer" || c.status === "director") panel = `<div class="alert in"><div><b>อยู่ระหว่างพิจารณา</b>${c.status === "officer" ? "เจ้าหน้าที่ฝ่ายใบอนุญาตกำลังตรวจเอกสาร" : "เจ้าหน้าที่ตรวจแล้ว รอ ผอ. ฝ่ายใบอนุญาตอนุมัติ"}</div></div>`;
-  if (c.status === "returned") panel = `<div class="alert er"><div><b>สำนักงานส่งคำขอกลับให้แก้ไข · หยุดนับ SLA ชั่วคราว</b>${esc(c.note)}</div></div><div class="toolbar">${c.corr ? `<button class="btn btn-gh" data-a="doc" data-k="correction" data-id="${c.id}">${ic("file")}หนังสือขอให้แก้ไข ${esc(c.corr.no)}</button>` : ""}<button class="btn btn-pri" data-a="resubmit" data-id="${c.id}">แก้ไขและยื่นอีกครั้ง (ระบบนับ SLA ต่ออัตโนมัติ)</button></div>`;
+  if (c.status === "returned") panel = `<div class="alert er"><div><b>สำนักงานส่งคำขอกลับให้แก้ไข ${c.docs.filter(d => d.state === "flag").length} รายการ · หยุดนับ SLA ชั่วคราว</b>กด “แก้รายการนี้” เพื่อไปยังเอกสารนั้นทันที</div></div>
+    <div class="fixlist">${c.docs.filter(d => d.state === "flag").map(d => `<div><div><b>${esc(d.name)}</b><span>${esc(d.flag)}</span></div><button class="btn btn-dg btn-sm" data-a="resubmit" data-id="${c.id}" data-k="${esc(d.key)}">แก้รายการนี้ →</button></div>`).join("")}</div><div class="toolbar">${c.corr ? `<button class="btn btn-gh" data-a="doc" data-k="correction" data-id="${c.id}">${ic("file")}หนังสือขอให้แก้ไข ${esc(c.corr.no)}</button>` : ""}<button class="btn btn-pri" data-a="resubmit" data-id="${c.id}">แก้ไขและยื่นอีกครั้ง (ระบบนับ SLA ต่ออัตโนมัติ)</button></div>`;
   if (c.status === "pay") panel = `<div class="pay"><div><span class="bd bd-ok">ผอ. ฝ่ายใบอนุญาตอนุมัติแล้ว</span><h3 style="margin:8px 0 4px;font-size:17px">ใบแจ้งชำระค่าธรรมเนียม</h3>
       <dl class="kv"><dt>รหัสอ้างอิง</dt><dd class="num">${c.id.replace(/-/g, "")}</dd>${c.lics.map(l => `<dt>${LT(l.type).label}</dt><dd>${money(LT(l.type).fee)} บาท</dd>`).join("")}<dt>รวม</dt><dd style="font-size:18px;color:var(--intx)">${money(tot)} บาท</dd></dl>
       ${c.payNote ? `<div class="alert er"><div><b>การเงินแจ้งยอดไม่ถูกต้อง</b>${esc(c.payNote)}</div></div>` : ""}
@@ -1494,16 +1557,64 @@ ${c.lics.map(l => { const v = newValidity(l); return `   - ${LT(l.type).title} �
 
 ผู้ตรวจ: ${c.reviewer ? c.reviewer.name : "-"}`;
 }
+/* v11: เจ้าหน้าที่เลือก “ส่งกลับ” แล้วระบุเหตุผลแยกรายเอกสาร · Preview หนังสือก่อนส่ง */
+const RET_CHIPS = ["ไฟล์ไม่ชัด/อ่านไม่ออก", "เอกสารหมดอายุ", "ไม่ใช่ฉบับล่าสุด", "ข้อมูลไม่ตรงกับใบอนุญาตเดิม", "ไม่มีลายมือชื่อผู้มีอำนาจ", "เอกสารไม่ครบทุกหน้า"];
+function retState(c) {
+  if (!S.ret || S.ret.caseId !== c.id) {
+    const sel = {}; c.docs.forEach(r => { if (r.state === "flag") sel[r.key] = r.flag || ""; });
+    S.ret = { caseId: c.id, mode: Object.keys(sel).length ? "ret" : "fwd", sel, note: "" };
+  }
+  return S.ret;
+}
+function officerAct(c) {
+  const R = retState(c), n = Object.keys(R.sel).length;
+  const tabs = `<div class="seg2" role="group" aria-label="เลือกการดำเนินการ" style="margin-bottom:14px;display:flex">
+    <button type="button" style="flex:1" data-a="retMode" data-v="fwd" aria-pressed="${R.mode === "fwd"}">เอกสารถูกต้อง · เสนอ ผอ.</button>
+    <button type="button" style="flex:1" data-a="retMode" data-v="ret" aria-pressed="${R.mode === "ret"}">ส่งกลับให้แก้ไข${n ? `<b>${n}</b>` : ""}</button></div>`;
+  if (R.mode === "fwd") return tabs + `
+    <label class="lb" for="note">ความเห็นเจ้าหน้าที่ <span class="req">*</span></label><textarea class="fld" id="note" placeholder="เช่น ตรวจเอกสารครบถ้วน ถูกต้อง เห็นควรอนุมัติ">${esc(c.note)}</textarea>
+    <div class="qchips" style="margin-top:6px"><button type="button" data-a="noteChip" data-t="ตรวจเอกสารครบถ้วน ถูกต้อง เห็นควรอนุมัติ">+ ตรวจครบถ้วน เห็นควรอนุมัติ</button></div>
+    <label class="chk" style="margin:12px 0"><input type="checkbox" id="chkAll"><span>ตรวจเอกสารครบทุกรายการแล้ว</span></label>
+    <div class="err" id="actErr" role="alert"></div>
+    <button class="btn btn-pri btn-block" data-a="fwd" data-id="${c.id}">ตรวจแล้ว เสนอ ผอ.</button>
+    <div class="hint" style="margin-top:8px">พบเอกสารที่ต้องแก้? กดแท็บ “ส่งกลับให้แก้ไข” หรือกด “ขอแก้” ที่แถวเอกสาร</div>`;
+  return tabs + `
+    <div class="hint">1) ติ๊กเอกสารที่ต้องแก้ 2) ระบุเหตุผล<b> ของแต่ละรายการ</b> 3) กด Preview เพื่อดูหนังสือก่อนส่ง</div>
+    <div class="rcount" id="rcount" aria-live="polite">${n ? `เลือก ${n} รายการ` : "ยังไม่ได้เลือกเอกสาร"}</div>
+    <div class="rlist">${c.docs.filter(r => r.state !== "exempt").map(r => { const on = R.sel[r.key] !== undefined; return `<div class="rd ${on ? "on" : ""}" data-rd="${esc(r.key)}">
+      <label class="chk"><input type="checkbox" class="retDoc" value="${esc(r.key)}" ${on ? "checked" : ""}><span>${esc(r.name)}${r.per ? ` <span class="sub" style="display:inline">· ${esc(LT((c.lics.find(l => l.licId === r.licIds[0]) || c.lics[0]).type).label)}</span>` : ""}</span></label>
+      <div class="rr" ${on ? "" : "hidden"}><label class="sr" for="rr-${esc(r.key)}">เหตุผลของเอกสารนี้</label>
+        <input class="fld retReason" id="rr-${esc(r.key)}" data-k="${esc(r.key)}" value="${esc(on ? R.sel[r.key] : "")}" placeholder="สิ่งที่ต้องแก้ของเอกสารนี้ *">
+        <div class="qchips">${RET_CHIPS.map(t => `<button type="button" data-a="retChip" data-k="${esc(r.key)}" data-t="${esc(t)}">${esc(t)}</button>`).join("")}</div></div></div>`; }).join("")}</div>
+    <label class="lb" for="retNote" style="margin-top:12px">ข้อความถึงผู้ประกอบการ (ไม่บังคับ)</label><textarea class="fld" id="retNote" style="min-height:64px" placeholder="เช่น กรุณาแนบภายใน 15 วัน">${esc(R.note)}</textarea>
+    <div class="err" id="actErr" role="alert"></div>
+    <button class="btn btn-dg btn-block" data-a="retPreview" data-id="${c.id}">${ic("eye", 15)}Preview หนังสือขอแก้ไข แล้วส่งกลับ</button>`;
+}
+function retValidate(c) {
+  const R = retState(c), keys = Object.keys(R.sel), err = $("#actErr");
+  if (!keys.length) { if (err) err.textContent = "กรุณาติ๊กเอกสารที่ต้องแก้อย่างน้อย 1 รายการ"; return false; }
+  const empty = keys.find(k => (R.sel[k] || "").trim().length < 3);
+  if (empty) { if (err) err.textContent = "กรุณาระบุเหตุผลให้ครบทุกเอกสารที่ติ๊ก"; const f = document.getElementById("rr-" + empty); if (f) { f.classList.add("bad"); f.focus(); f.scrollIntoView({ block: "center" }); } return false; }
+  return true;
+}
+function retDraftCorr(c) {
+  const R = retState(c), now = new Date();
+  return { no: `กกพ (อพ) ${now.getFullYear() + 543}/ข${c.id.slice(-4)}-${(c.audit.filter(a => /หนังสือขอให้แก้ไข/.test(a.txt)).length + 1)}`, at: now,
+    items: c.docs.filter(r => R.sel[r.key] !== undefined).map(r => ({ name: r.name, reason: R.sel[r.key].trim() })), note: R.note.trim(), by: S.session.user.name };
+}
+function openRetPreview(c) {
+  if (!retValidate(c)) return;
+  const k = retDraftCorr(c), tmp = Object.assign({}, c, { corr: k });
+  openModal(mHead("Preview ก่อนส่งกลับ · " + esc(c.id)) + `<div class="mb">
+    <div class="pv-op"><h4>สิ่งที่ผู้ประกอบการจะเห็นในระบบ (${k.items.length} รายการ)</h4><ol>${k.items.map(i => `<li><b>${esc(i.name)}</b><span>${esc(i.reason)}</span></li>`).join("")}</ol>
+      ${k.note ? `<div class="hint" style="margin-top:8px">ข้อความถึงผู้ประกอบการ: ${esc(k.note)}</div>` : ""}<div class="hint" style="margin-top:8px">ระบบจะหยุดนับ SLA และแจ้งทางอีเมล/Portal (จำลอง)</div></div>
+    <div class="print-area">${correctionDoc(tmp)}</div></div>
+    <div class="mf"><button class="btn btn-gh" data-a="closeModal">← กลับไปแก้ไข</button><button class="btn btn-dg" data-a="ret" data-id="${c.id}">ยืนยันส่งกลับผู้ประกอบการ</button></div>`);
+}
 function vCaseStaff(c) {
   const role = S.session.role, me = S.session.user;
   let act = "";
-  if (role === "officer" && c.status === "officer") act = `
-    <label class="lb" for="note">ความเห็นเจ้าหน้าที่ <span class="req">*</span></label><textarea class="fld" id="note" placeholder="เช่น ตรวจเอกสารครบถ้วน ถูกต้อง เห็นควรอนุมัติ">${esc(c.note)}</textarea>
-    <label class="chk" style="margin:12px 0"><input type="checkbox" id="chkAll"><span>ตรวจเอกสารครบทุกรายการแล้ว</span></label>
-    <details style="margin-bottom:12px"><summary class="lb" style="cursor:pointer">กรณีส่งกลับ: เลือกเอกสารที่ต้องแนบใหม่</summary>
-      <div style="display:grid;gap:6px;margin-top:8px">${c.docs.map(r => `<label class="chk"><input type="checkbox" class="retDoc" value="${esc(r.key)}" ${r.state === "flag" ? "checked" : ""}><span>${esc(r.name)}</span></label>`).join("")}</div></details>
-    <div class="err" id="actErr" role="alert"></div>
-    <div style="display:grid;gap:8px"><button class="btn btn-pri" data-a="fwd" data-id="${c.id}">ตรวจแล้ว เสนอ ผอ.</button><button class="btn btn-dg" data-a="ret" data-id="${c.id}">ส่งกลับผู้ประกอบการแก้ไข</button></div>`;
+  if (role === "officer" && c.status === "officer") act = officerAct(c);
   else if (role === "director" && c.status === "director") {
     const same = c.reviewer && c.reviewer.user === me.user;
     act = `<div class="alert in" style="margin-top:0"><div><b>ผู้ตรวจ: ${esc(c.reviewer ? c.reviewer.name : "-")}</b>${esc(c.note)}</div></div>
@@ -1538,8 +1649,8 @@ function vCaseStaff(c) {
     <section class="card"><div class="ch"><div><h2 class="ct">บันทึกเสนอ ผอ. (สร้างอัตโนมัติ)</h2></div><button class="btn btn-gh btn-sm" data-a="copyMemo" data-id="${c.id}">${ic("copy", 15)}คัดลอก</button></div><div class="memo">${esc(memoText(c))}</div></section>
   </div>
   <div class="act-panel">
+    <section class="card" id="actCard"><div class="ch"><h2 class="ct">การดำเนินการ</h2></div>${act}</section>
     <section class="card">${slaCard(c)}</section>
-    <section class="card"><div class="ch"><h2 class="ct">การดำเนินการ</h2></div>${act}</section>
     <section class="card"><div class="ch"><h2 class="ct">ประวัติการดำเนินการ</h2></div>${timeline(c)}</section>
       <section class="card"><div class="ch"><div><h2 class="ct">Event log (QW4)</h2><div class="cs">${c.audit.length} เหตุการณ์ · รูปแบบตัวอย่าง รอยืนยันกับ QW4</div></div><button class="btn btn-gh btn-sm" data-a="csvCase" data-id="${c.id}">ดาวน์โหลด CSV</button></div>
         ${c.decNo ? `<button class="btn btn-gh btn-sm" data-a="doc" data-k="decision" data-id="${c.id}">หนังสือแจ้งผล ${esc(c.decNo)}</button> ` : ""}${c.corr ? `<button class="btn btn-gh btn-sm" data-a="doc" data-k="correction" data-id="${c.id}">หนังสือขอแก้ไข ${esc(c.corr.no)}</button>` : ""}</section>
@@ -1728,7 +1839,7 @@ function correctionDoc(c) {
     <div class="no"><span>ที่ <b>${esc(k.no)}</b></span><span>วันที่ ${fmtDL(k.at)}</span></div>
     <p style="margin:0 0 6px"><b>เรื่อง</b> ขอให้แก้ไขเอกสารประกอบคำขอต่ออายุใบอนุญาต คำขอเลขที่ ${c.id}<br><b>เรียน</b> กรรมการผู้มีอำนาจ ${esc(c.company)}</p>
     <p style="text-indent:2.5em;margin:0 0 6px">สำนักงานตรวจสอบแล้ว ขอให้ท่านแก้ไขและแนบเอกสารต่อไปนี้ผ่านระบบ ERC 1-Channel</p>
-    <table>${k.items.map((n, i) => `<tr><td>รายการที่ ${i + 1}</td><td>${esc(n)}</td></tr>`).join("")}<tr><td>ความเห็นเจ้าหน้าที่</td><td>${esc(k.note)}</td></tr></table>
+    <table>${k.items.map((n, i) => typeof n === "string" ? `<tr><td>รายการที่ ${i + 1}</td><td>${esc(n)}</td></tr>` : `<tr><td>รายการที่ ${i + 1}</td><td><b>${esc(n.name)}</b><br>สิ่งที่ต้องแก้: ${esc(n.reason)}</td></tr>`).join("")}${k.note ? `<tr><td>หมายเหตุ</td><td>${esc(k.note)}</td></tr>` : ""}</table>
     <p style="text-indent:2.5em;margin:6px 0">ระหว่างรอเอกสาร ระบบหยุดนับระยะเวลาการพิจารณาชั่วคราว และจะนับต่ออัตโนมัติเมื่อท่านยื่นเอกสารแก้ไขในระบบ</p>
     <div class="sg" style="margin-top:20px">(${esc(k.by)})<br>เจ้าหน้าที่ฝ่ายใบอนุญาต</div>
     <div class="ft">ระบบสร้างและแจ้งทางอีเมลและ Portal อัตโนมัติ (จำลอง) · ต้นแบบเพื่อการสาธิต</div></div>`;
@@ -1780,12 +1891,17 @@ function wizNext() {
     if (isMaterial(D.changeType)) e.push("มีการเปลี่ยนแปลงสาระสำคัญ ต้องยื่นช่องทางปกติ");
     if (D.changeType === "general" && (D.generalDetail || "").trim().length < 5) e.push("ระบุรายละเอียดข้อมูลทั่วไปที่เปลี่ยน");
     e.push(...contactErrors(D.contact));
-    if (e.length) { $("#s2err").textContent = "กรุณาแก้ไข: " + e.join(" · "); return; }
+    if (e.length) {
+      $("#s2err").textContent = "กรุณาแก้ไข: " + e.join(" · ");
+      const C = D.contact, bad = D.changeType === "general" && (D.generalDetail || "").trim().length < 5 ? "#genD" : !C.name.trim() ? "#cn" : !/^0\d{8,9}$/.test(C.phone.replace(/[-\s]/g, "")) ? "#cp" : "#ce";
+      const f = $(bad); if (f) { f.classList.add("bad"); f.focus(); f.scrollIntoView({ block: "center", behavior: reduceMotion() ? "auto" : "smooth" }); }
+      return;
+    }
   }
   if (D.step === 3) {
-    if (D.land.status !== "done") { $("#s3err").textContent = "กรุณากด “ตรวจกับฐานข้อมูลกรมที่ดิน” เพื่อตรวจ Plant Layout ก่อน"; return; }
+    if (D.land.status !== "done") { toast("กรุณาตรวจ Plant Layout กับฐานข้อมูลกรมที่ดินก่อน", "wn"); return jumpTo("__land"); }
     const miss = draftRows().filter(d => !d.state);
-    if (miss.length) { $("#s3err").textContent = `ยังไม่มีไฟล์ ${miss.length} รายการ: ` + miss.map(m => m.name).join(", "); return; }
+    if (miss.length) { $("#s3err").textContent = `ยังไม่มีไฟล์ ${miss.length} รายการ — พาไปยังรายการแรกแล้ว`; toast(`ยังขาด: ${miss[0].name}`, "wn"); return jumpTo(miss[0].key); }
   }
   D.step = Math.min(4, D.step + 1); render(); window.scrollTo(0, 0);
 }
@@ -1880,13 +1996,12 @@ function staffAct(kind, id) {
   }
   if (kind === "ret") {
     if (S.session.role !== "officer" || c.status !== "officer") return;
-    if (note.length < 5) { err.textContent = "กรุณาระบุเหตุผลที่ส่งกลับ"; return $("#note").focus(); }
-    const keys = Array.from(document.querySelectorAll(".retDoc:checked")).map(x => x.value);
-    if (!keys.length) { err.textContent = "กรุณาเลือกเอกสารที่ต้องแนบใหม่อย่างน้อย 1 รายการ"; const d = document.querySelector("#content details"); if (d) d.open = true; return; }
-    c.docs.forEach(r => { if (keys.includes(r.key)) { r.state = "flag"; r.flag = "เจ้าหน้าที่ขอให้แนบฉบับใหม่: " + note; delete r.sim; } });
-    c.note = note; c.reviewer = { user: me.user, name: me.name }; c.status = "returned"; endSla();
-    c.corr = { no: `กกพ (อพ) ${now.getFullYear() + 543}/ข${c.id.slice(-4)}-${(c.audit.filter(a => /หนังสือขอให้แก้ไข/.test(a.txt)).length + 1)}`, at: now, items: c.docs.filter(r => keys.includes(r.key)).map(r => r.name), note, by: me.name };
-    c.audit.push({ t: now, who: me.name, txt: `ส่งกลับให้ผู้ประกอบการแก้ไข ${keys.length} เอกสาร: ` + note + " (หยุดนับ SLA)", k: "er" },
+    if (!retValidate(c)) { closeModal(); return; }
+    const R = retState(c), keys = Object.keys(R.sel), corr = retDraftCorr(c);
+    c.docs.forEach(r => { if (keys.includes(r.key)) { r.state = "flag"; r.flag = "เจ้าหน้าที่ขอให้แก้: " + R.sel[r.key].trim(); delete r.sim; } });
+    c.note = corr.note || corr.items.map(i => `${i.name}: ${i.reason}`).join(" · "); c.reviewer = { user: me.user, name: me.name }; c.status = "returned"; endSla();
+    c.corr = corr; S.ret = null; closeModal();
+    c.audit.push({ t: now, who: me.name, txt: `ส่งกลับให้ผู้ประกอบการแก้ไข ${keys.length} เอกสาร: ` + corr.items.map(i => `${i.name} (${i.reason})`).join(" · ") + " (หยุดนับ SLA)", k: "er" },
       { t: new Date(+now + 1000), who: "ระบบ", txt: `ออกหนังสือขอให้แก้ไขเอกสาร ${c.corr.no} อัตโนมัติ · แจ้งทางอีเมลและ Portal (จำลอง)`, k: "wn" }); toast("ส่งกลับผู้ประกอบการแล้ว · ระบบออกหนังสือขอแก้ไขให้อัตโนมัติ", "wn");
   }
   if (kind === "approve") {
@@ -2044,6 +2159,14 @@ ercEl.addEventListener("click", (e) => {
     case "wizBack": S.draft.step = Math.max(1, S.draft.step - 1); render(); window.scrollTo(0, 0); break;
     case "docView": previewDoc(el.dataset.c, el.dataset.k); break;
     case "landRun": runLand(); break;
+    case "jump": jumpTo(el.dataset.k); break;
+    case "retMode": { const c = S.cases.find(x => x.id === S.activeCaseId); if (c) { retState(c).mode = el.dataset.v; render(); const ac = $("#actCard"); if (ac) ac.scrollIntoView({ block: "nearest" }); } break; }
+    case "retPick": { const c = S.cases.find(x => x.id === id); if (!c) break; const R = retState(c); R.mode = "ret"; if (R.sel[el.dataset.k] === undefined) R.sel[el.dataset.k] = ""; render();
+      requestAnimationFrame(() => { const f = document.getElementById("rr-" + el.dataset.k); if (f) { f.scrollIntoView({ block: "center", behavior: reduceMotion() ? "auto" : "smooth" }); f.focus({ preventScroll: true }); } }); break; }
+    case "retChip": { const c = S.cases.find(x => x.id === S.activeCaseId), k = el.dataset.k, f = document.getElementById("rr-" + k); if (!c || !f) break;
+      const cur = f.value.trim(), t = el.dataset.t; f.value = cur && !cur.includes(t) ? cur + " · " + t : cur || t; retState(c).sel[k] = f.value; f.classList.remove("bad"); f.focus(); break; }
+    case "noteChip": { const n = $("#note"); if (n) { n.value = el.dataset.t; n.focus(); } break; }
+    case "retPreview": { const c = S.cases.find(x => x.id === id); if (c) openRetPreview(c); break; }
     case "normalSim": openNormalSim(); break;
     case "normalSubmit": submitNormal(); break;
     case "demoNormal": demoNormal(); break;
@@ -2056,7 +2179,7 @@ ercEl.addEventListener("click", (e) => {
       if (r && r.redo) S.draft.docs[k] = { state: "redo", reason: "สำนักงานขอให้แนบเอกสารฉบับใหม่" }; else delete S.draft.docs[k];
       render(); break; }
     case "submit": submitDraft(); break;
-    case "resubmit": resubmit(id); break;
+    case "resubmit": resubmit(id); if (el.dataset.k) jumpTo(el.dataset.k); else { const f = blockers(draftRows())[0]; if (f) jumpTo(f.key); } break;
     case "pay": payCase(id); break;
     case "license": showDoc("license", id, el.dataset.i); break;
     case "receipt": showDoc("receipt", id); break;
@@ -2094,6 +2217,11 @@ ercEl.addEventListener("keydown", (e) => {
 $("#ov").addEventListener("click", (e) => { if (e.target.id === "ov") closeModal(); });
 ercEl.addEventListener("submit", (e) => { e.preventDefault(); const f = e.target.dataset.form; if (f === "dbd") runDbd(); if (f === "staff") staffLogin(); });
 ercEl.addEventListener("input", (e) => {
+  if (e.target.classList && (e.target.classList.contains("retReason") || e.target.id === "retNote") && S.ret) {
+    if (e.target.id === "retNote") S.ret.note = e.target.value; else { S.ret.sel[e.target.dataset.k] = e.target.value; e.target.classList.remove("bad"); }
+    const er = $("#actErr"); if (er) er.textContent = ""; return;
+  }
+  if (e.target.classList && e.target.classList.contains("bad") && e.target.dataset && e.target.dataset.f) e.target.classList.remove("bad");
   if (e.target.closest && e.target.closest("#mdl")) { const ne = $("#nsErr"); if (ne) ne.textContent = ""; }
   const p = e.target.dataset.f; if (!p || e.target.type === "checkbox" || e.target.type === "radio") return;
   let v = e.target.value;
@@ -2117,6 +2245,14 @@ ercEl.addEventListener("change", (e) => {
     if (!/\.(pdf|jpe?g|png)$/i.test(f.name)) { toast("รองรับเฉพาะ PDF, JPG, PNG", "er"); t.value = ""; return; }
     const fo = { file: f.name, size: f.size, mime: f.type || "", url: URL.createObjectURL(f) };
     if (t.dataset.slip) payCase(t.dataset.slip, fo); else setFeeProof(t.dataset.feeproof, fo);
+    return;
+  }
+  if (t.classList.contains("retDoc") && S.ret) {
+    const k = t.value, box = t.closest(".rd"), rr = box && box.querySelector(".rr");
+    if (t.checked) { if (S.ret.sel[k] === undefined) S.ret.sel[k] = ""; } else delete S.ret.sel[k];
+    if (box) box.classList.toggle("on", t.checked); if (rr) { rr.hidden = !t.checked; if (t.checked) { const f = rr.querySelector("input"); f.focus(); } }
+    const n = Object.keys(S.ret.sel).length, rc = $("#rcount"); if (rc) rc.textContent = n ? `เลือก ${n} รายการ` : "ยังไม่ได้เลือกเอกสาร";
+    const tb = $('[data-a="retMode"][data-v="ret"]'); if (tb) tb.innerHTML = "ส่งกลับให้แก้ไข" + (n ? `<b>${n}</b>` : "");
     return;
   }
   if (t.dataset.f === "draft.changeType") { S.draft.changeType = t.value; render(); return; }
